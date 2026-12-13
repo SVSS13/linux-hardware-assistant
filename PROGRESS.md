@@ -21,3 +21,13 @@
 
 - **Built:** `hwassistant/analysis/upgrade.py` (deterministic RAM upgrade math in code with low-confidence board max caveat), `hwassistant/safety/redact.py` (MACs in colon/hyphen/Cisco dot formats, embedded UUIDs, labeled serials/assets/parts, IPv4/IPv6 via stdlib `ipaddress`, home paths, custom literals), `hwassistant/safety/sanitize.py` (ANSI/control-char stripping, length capping, delimiter neutralization, untrusted-data wrapping), `scripts/privacy_scan.py` (tracked files + git history scan including DIMM serials from local snapshot without printing values), and `tests/test_hygiene_and_analysis.py`.
 - **Verification:** `make test` -> 94 passed in 0.33s; `make privacy-scan` -> 0 identifier hits across all tracked files and git history (`username`, `hostname`, `mac`, `machine_id`, `dimm_serial`).
+
+## Step 5: Ollama adapter and model check
+
+- **Built:** `hwassistant/llm/base.py` (`LLMClient`, `LLMReply`, `ToolCallRequest`, `strip_thinking_text`), `hwassistant/llm/ollama.py` (`OllamaClient` with loopback guard, unix socket support, loud `--allow-remote` warning, readiness retry with exponential backoff, explicit `temperature=0.0`, `think` option, tool-call parsing), `hwassistant/llm/prompts/system_v1.md`, `scripts/smoke_model.py`, and `tests/test_llm_ollama.py` (including monkeypatched `socket.socket.connect` no-egress test and `@pytest.mark.live` smoke test).
+- **Model check (`qwen3:4b`, `temperature=0.0`, 5 questions):**
+  - `think=False` (`num_ctx=8192`): valid=5/5, expected=5/5, skipped=0/5, think_leaks=0, p50=10389.8ms, mean=10822.5ms, max=13861.9ms.
+  - `think=True` (`num_ctx=8192`): valid=5/5, expected=5/5, skipped=0/5, think_leaks=0, p50=12418.8ms, mean=12619.8ms, max=14381.8ms.
+  - Finding: On Ollama 0.30.5, `think=False` still emits reasoning into `message.content` ending with `</think>`, which `strip_thinking_text()` strips cleanly; `think=True` separates reasoning into `message.thinking`. Lowering `num_ctx` to `4096` improves GPU fit (82% GPU / 18% CPU on 4 GiB VRAM) and drops warm tool-call latency to ~5.6s (`think=False`) / ~6.7s (`think=True`). Chosen model: `qwen3:4b` recorded in `config.yaml`.
+- **Verification:** `make test` -> 116 passed, 1 deselected (`live`) in 0.40s; `make privacy-scan` -> 0 identifier hits.
+- **Checkpoint 2:** Stopped for user review of smoke-test results and model/think choice.

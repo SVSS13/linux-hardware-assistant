@@ -19,9 +19,10 @@ class LLMConfig(BaseModel):
     model: str = "qwen3:4b"
     fallback_model: str = "qwen3:8b"
     temperature: float = 0.0
-    num_ctx: int = 8192
+    num_ctx: int = 4096
     keep_alive: str = "10m"
-    request_timeout_seconds: float = 60.0
+    think: bool = False
+    request_timeout_seconds: float = 90.0
     readiness_retries: int = 5
     readiness_backoff_seconds: float = 0.5
 
