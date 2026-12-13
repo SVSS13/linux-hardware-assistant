@@ -16,3 +16,8 @@
 
 - **Built:** 10 normalized parsers under `hwassistant/parsers/` (with parse-time dropping of DIMM serial/asset/part numbers and network MAC addresses), 10 typed domain tools + `ToolEnvelope` + `ToolRegistry` under `hwassistant/tools/`, all 11 sanitized scenario fixtures under `tests/fixtures/`, `scripts/capture_fixture.py` (non-root sanitized host capture), and `tests/test_parsers_and_tools.py`.
 - **Verification:** `make test` -> 85 passed in 0.31s (covers malformed inputs for every parser, parse-time PII stripping, snapshot mode, permission_denied partial handling, and full 10-tool x 11-scenario matrix).
+
+## Step 4: Derived logic and data hygiene
+
+- **Built:** `hwassistant/analysis/upgrade.py` (deterministic RAM upgrade math in code with low-confidence board max caveat), `hwassistant/safety/redact.py` (MACs in colon/hyphen/Cisco dot formats, embedded UUIDs, labeled serials/assets/parts, IPv4/IPv6 via stdlib `ipaddress`, home paths, custom literals), `hwassistant/safety/sanitize.py` (ANSI/control-char stripping, length capping, delimiter neutralization, untrusted-data wrapping), `scripts/privacy_scan.py` (tracked files + git history scan including DIMM serials from local snapshot without printing values), and `tests/test_hygiene_and_analysis.py`.
+- **Verification:** `make test` -> 94 passed in 0.33s; `make privacy-scan` -> 0 identifier hits across all tracked files and git history (`username`, `hostname`, `mac`, `machine_id`, `dimm_serial`).

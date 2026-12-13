@@ -18,12 +18,20 @@ from hwassistant.safety.registry import (
     SUDO_COMMAND_IDS,
     CommandSpec,
 )
+from hwassistant.safety.redact import redact, redact_structure
 from hwassistant.safety.runner import (
     CommandResult,
     CommandRunner,
     FileReadResult,
     FixtureRunner,
     RealRunner,
+)
+from hwassistant.safety.sanitize import (
+    DELIMITER_END,
+    DELIMITER_START,
+    sanitize_string,
+    sanitize_tool_data,
+    wrap_untrusted_tool_output,
 )
 
 __all__ = [
@@ -36,14 +44,21 @@ __all__ = [
     "CommandResult",
     "CommandRunner",
     "CommandSpec",
+    "DELIMITER_END",
+    "DELIMITER_START",
     "FileReadResult",
     "FixtureRunner",
     "RealRunner",
     "SUDO_COMMAND_IDS",
     "ToolCallValidationError",
     "ToolCallValidator",
+    "redact",
+    "redact_structure",
+    "sanitize_string",
+    "sanitize_tool_data",
     "validate_block_device_name",
     "validate_command_id",
     "validate_file_path",
     "validate_glob_pattern",
+    "wrap_untrusted_tool_output",
 ]
