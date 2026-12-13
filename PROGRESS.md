@@ -42,3 +42,8 @@
     - Warm (`desktop_4slots`, 3 tools: RAM + GPU + sensors): `max_prompt_eval=2027/4096`, `total_eval=1136`, `dt=32.8s`, `verified=True`.
     - Warm (`laptop_2slots_1populated`, 1 tool: RAM upgrade): `max_prompt_eval=1470/4096`, `total_eval=932`, `dt=33.2s`, `verified=True`.
 - **Verification:** `make test` -> 128 passed, 3 deselected (`live`) in 0.48s; `make privacy-scan` -> 0 leak hits.
+
+## Step 7: CLI and fresh-clone check
+
+- **Built:** `hwassistant/cli.py` (`ask`, `chat` with Rich progress spinner, token streaming, `/tools`, `/export` redacted transcript, `/clear`, `/quit`, `--scenario`, `--show-prompt`, `--log`, `--dmidecode-file`, `--allow-remote`, `--no-stream`; and `doctor` reporting installed/missing binaries, root-only data status, loopback guard, Ollama reachability, and next steps), `hwassistant/__main__.py`, and `tests/test_cli.py`.
+- **Verification:** `make test` -> 133 passed, 3 deselected (`live`) in 0.51s; `make privacy-scan` -> 0 leak hits.
