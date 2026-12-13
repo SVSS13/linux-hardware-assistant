@@ -1,0 +1,8 @@
+# Build Progress
+
+## Step 1: Setup and environment check
+
+- **Built:** Python 3.13 virtual environment (`.venv`), `.gitignore`, pinned `requirements.txt`, `Makefile` (`setup`, `test`, `test-live`, `eval`, `heldout`, `eval-heldout`, `chat`, `doctor`, `privacy-scan`, `api`, `web`), `config.yaml`, `.env.example`, `pytest.ini` (with `live` marker skipped by default), `hwassistant/config.py`, `docs/REQUIREMENTS_MATRIX.md`, and baseline tests in `tests/test_setup.py`.
+- **Environment verified:** Python 3.13.12, Node v24.18.0, npm 11.16.0, Ollama 0.30.5 on `127.0.0.1:11434`, 15 GiB RAM (~8.1 GiB available), ~10 GiB free disk on workspace volume, dual GPUs (Intel TigerLake-H UHD iGPU + NVIDIA RTX 3050 Ti Mobile with 4096 MiB VRAM), all inspection binaries installed (`lscpu`, `lsblk`, `lspci`, `lsusb`, `ip`, `dmidecode`, `nvidia-smi`, `systemd-detect-virt`, `free`). Existing Ollama model: `hf.co/mradermacher/DeepHat-V1-7B-GGUF:Q4_K_M` (4.7 GB).
+- **Verification:** `make test` -> 4 passed in 0.07s.
+- **Checkpoint 1:** Waiting for user confirmation on model pull (`qwen3:4b`) and optional `dmidecode` sudoers / snapshot setup.

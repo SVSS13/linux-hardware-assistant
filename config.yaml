@@ -1,0 +1,39 @@
+# Non-secret runtime configuration for linux-hardware-assistant.
+# Model names and hosts may be overridden via environment variables (.env).
+
+llm:
+  host: "http://127.0.0.1:11434"
+  model: "qwen3:4b"
+  fallback_model: "qwen3:8b"
+  temperature: 0.0
+  num_ctx: 8192
+  keep_alive: "10m"
+  request_timeout_seconds: 60.0
+  readiness_retries: 5
+  readiness_backoff_seconds: 0.5
+
+safety:
+  command_timeout_seconds: 5.0
+  max_output_bytes: 262144  # 256 KB
+  max_field_length: 512
+  blocked_log_max_entries: 200
+
+orchestrator:
+  max_iterations: 4
+  prompt_version: "system_v1"
+
+cache:
+  static_ttl_seconds: 3600
+  dynamic_ttl_seconds: 15  # battery and sensors
+
+verifier:
+  numeric_rel_tolerance: 0.05
+  numeric_abs_tolerance: 0.5
+  max_regenerations: 1
+
+web:
+  host: "127.0.0.1"
+  port: 8765
+  allowed_hosts:
+    - "127.0.0.1"
+    - "localhost"

@@ -1,0 +1,38 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Logs and runtime transcripts
+*.log
+transcripts/
+transcript_*.md
+transcript_*.json
+*.transcript*
+
+# Snapshots (may contain raw dmidecode output with serial numbers)
+snapshots/
+
+# Models
+*.gguf
+*.bin
+*.safetensors
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+node_modules/
+dist/
+
+# Local prompt file (contains local machine paths/username)
+BUILD_PROMPT.md
