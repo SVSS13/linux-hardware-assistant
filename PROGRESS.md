@@ -31,3 +31,14 @@
   - Finding: On Ollama 0.30.5, `think=False` still emits reasoning into `message.content` ending with `</think>`, which `strip_thinking_text()` strips cleanly; `think=True` separates reasoning into `message.thinking`. Lowering `num_ctx` to `4096` improves GPU fit (82% GPU / 18% CPU on 4 GiB VRAM) and drops warm tool-call latency to ~5.6s (`think=False`) / ~6.7s (`think=True`). Chosen model: `qwen3:4b` recorded in `config.yaml`.
 - **Verification:** `make test` -> 116 passed, 1 deselected (`live`) in 0.40s; `make privacy-scan` -> 0 identifier hits.
 - **Checkpoint 2:** Stopped for user review of smoke-test results and model/think choice.
+
+## Step 6: Orchestrator, grounding verifier, context guard, and streaming
+
+- **Built:** `hwassistant/orchestrator/cache.py` (static 3600s / dynamic 15s TTL session cache), `hwassistant/orchestrator/router_fallback.py` (deterministic write-request refusal, out-of-scope abstention, keyword safety-net router, follow-up topic carry-over), `hwassistant/orchestrator/guards.py` (compact untrusted tool wrapping, token estimator, `enforce_context_budget` keeping prompts below `num_ctx - 1024`, thinking-leak check), `hwassistant/orchestrator/verifier.py` (structured-numeric-only grounding verifier immune to injected text strings, unit normalization, NVMe/battery/slot/dual-GPU checks, deterministic raw-facts fallback), `hwassistant/orchestrator/loop.py` (`Orchestrator` with max 4 iterations, skipped-tool retry + safety net, 1x regeneration + raw-facts fallback, full trace & token telemetry), thinking-safe NDJSON streaming in `hwassistant/llm/ollama.py`, compact `system_v1.md` with empirically verified `/no_think`, enhanced `scripts/privacy_scan.py` label + stronger tracked+history leak self-test, and `tests/test_orchestrator.py`.
+- **Measured `/no_think` & context/latency (`qwen3:4b`, `temperature=0.0`, `num_ctx=4096`, `think=false`, `82% GPU / 18% CPU`):**
+  - `/no_think` in system prompt reduced single-turn tool-call `eval_count` from `421` -> `187` tokens (`14.4s` -> `5.1s`, 2.8x faster) with identical valid tool calls; kept in `system_v1.md`.
+  - Worst-case multi-tool prompts stayed well below `num_ctx=4096` (guard budget `3072`):
+    - Cold (`nvme_plus_sata`, 2 tools: RAM + storage): `max_prompt_eval=1919/4096`, `total_eval=1813`, `dt=49.1s`, `verified=True`.
+    - Warm (`desktop_4slots`, 3 tools: RAM + GPU + sensors): `max_prompt_eval=2027/4096`, `total_eval=1136`, `dt=32.8s`, `verified=True`.
+    - Warm (`laptop_2slots_1populated`, 1 tool: RAM upgrade): `max_prompt_eval=1470/4096`, `total_eval=932`, `dt=33.2s`, `verified=True`.
+- **Verification:** `make test` -> 128 passed, 3 deselected (`live`) in 0.48s; `make privacy-scan` -> 0 leak hits.

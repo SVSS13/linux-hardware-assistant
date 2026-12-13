@@ -225,29 +225,38 @@ def test_privacy_scan_detects_tracked_and_history_leaks_without_printing_values(
     serials = extract_dmidecode_serials(snap)
     assert serials == {"FAKE-DIMM-SECRET-7788"}
 
-    # Commit a secret, then remove it in a second commit -> should still flag git history!
-    leaked = repo / "notes.txt"
-    leaked.write_text("dimm=FAKE-DIMM-SECRET-7788 host=FAKEHOST99\n", encoding="utf-8")
-    _git("add", "notes.txt")
-    _git("commit", "-m", "initial")
+    # Commit 1: plant fake hostname, MAC, and DIMM serial in a file later deleted/cleaned
+    past_file = repo / "past_leak.txt"
+    past_file.write_text(
+        "dimm=FAKE-DIMM-SECRET-7788 host=FAKEHOST99 mac=de:ad:be:ef:12:34\n",
+        encoding="utf-8",
+    )
+    _git("add", "past_leak.txt")
+    _git("commit", "-m", "initial leak")
 
-    leaked.write_text("cleaned file\n", encoding="utf-8")
-    _git("add", "notes.txt")
-    _git("commit", "-m", "clean")
+    # Commit 2: clean past_leak.txt, but plant fake hostname, MAC, and serial in a tracked file
+    past_file.write_text("cleaned file\n", encoding="utf-8")
+    active_file = repo / "active_leak.txt"
+    active_file.write_text(
+        "tracked host=FAKEHOST99 mac=de:ad:be:ef:12:34 serial=FAKE-DIMM-SECRET-7788\n",
+        encoding="utf-8",
+    )
+    _git("add", "past_leak.txt", "active_leak.txt")
+    _git("commit", "-m", "second commit with active leak")
 
     categories = {
         "username": set(),
         "hostname": {"FAKEHOST99"},
-        "mac": set(),
+        "mac": {"de:ad:be:ef:12:34"},
         "machine_id": set(),
         "dimm_serial": serials,
     }
     report = scan_repository(repo, categories)
-    assert report["tracked_hits"] == {}
-    assert report["history_hits"]  # detected in commit 1 history
-    assert report["total_hits"] >= 2
+    assert report["tracked_hits"] == {"active_leak.txt": 3}
+    assert len(report["history_hits"]) >= 2  # both commits flagged in history
+    assert report["total_hits"] >= 6
 
-    # Also test CLI script output never prints the secret value itself
+    # Verify CLI script reports file names & counts only — NEVER any secret value
     proc = subprocess.run(
         [sys.executable, "scripts/privacy_scan.py", "--repo", str(repo), "--snapshot", str(snap)],
         capture_output=True,
@@ -255,5 +264,8 @@ def test_privacy_scan_detects_tracked_and_history_leaks_without_printing_values(
         check=False,
     )
     assert proc.returncode == 1
-    assert "FAKE-DIMM-SECRET-7788" not in proc.stdout
-    assert "FAKE-DIMM-SECRET-7788" not in proc.stderr
+    assert "active_leak.txt" in proc.stdout
+    assert "NOT hits" in proc.stdout
+    for secret in ("FAKE-DIMM-SECRET-7788", "FAKEHOST99", "de:ad:be:ef:12:34"):
+        assert secret not in proc.stdout
+        assert secret not in proc.stderr

@@ -42,6 +42,8 @@ class LLMReply(BaseModel):
     tool_calls: list[ToolCallRequest] = Field(default_factory=list)
     model: str = ""
     latency_ms: float = 0.0
+    prompt_eval_count: int = 0
+    eval_count: int = 0
     raw_message: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -55,3 +57,15 @@ class LLMClient(ABC):
         tools: list[dict[str, Any]] | None = None,
     ) -> LLMReply:
         """Send chat messages and optional tool schemas, returning a normalized LLMReply."""
+
+    def chat_stream(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]] | None = None,
+        on_token: Any = None,
+    ) -> LLMReply:
+        """Stream assistant tokens via on_token callback when supported; falls back to chat()."""
+        reply = self.chat(messages, tools=tools)
+        if on_token is not None and reply.content and not reply.tool_calls:
+            on_token(reply.content)
+        return reply

@@ -167,7 +167,7 @@ def scan_repository(
     return {
         "repo": str(repo_dir.name),
         "tracked_files_scanned": len(tracked_files),
-        "identifier_categories_loaded": {k: len(v) for k, v in categories.items()},
+        "identifiers_checked_count": {k: len(v) for k, v in categories.items()},
         "tracked_hits": tracked_hits,
         "history_hits": history_hits,
         "total_hits": sum(tracked_hits.values()) + sum(history_hits.values()),
@@ -196,18 +196,21 @@ def main() -> int:
     report = scan_repository(args.repo, categories)
 
     print(f"Privacy scan complete ({report['tracked_files_scanned']} tracked files scanned)")
-    print(f"Identifier counts loaded (values hidden): {report['identifier_categories_loaded']}")
+    print(
+        "Identifiers checked per category (input patterns searched, values hidden — NOT hits): "
+        f"{report['identifiers_checked_count']}"
+    )
     if report["tracked_hits"]:
-        print("Tracked file matches (counts only):")
+        print("Tracked file matches (file -> hit count only):")
         for fname, cnt in sorted(report["tracked_hits"].items()):
             print(f"  {fname}: {cnt}")
     if report["history_hits"]:
-        print("Git history matches (commit -> count only):")
+        print("Git history matches (commit -> hit count only):")
         for commit, cnt in sorted(report["history_hits"].items()):
             print(f"  {commit}: {cnt}")
 
     total = int(report["total_hits"])
-    print(f"Total identifier hits: {total}")
+    print(f"Total leak hits: {total}")
     return 0 if total == 0 else 1
 
 

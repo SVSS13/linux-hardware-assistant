@@ -267,5 +267,133 @@ class OllamaClient(LLMClient):
             tool_calls=parsed_calls,
             model=str(body.get("model") or self.model),
             latency_ms=latency_ms,
+            prompt_eval_count=int(body.get("prompt_eval_count") or 0),
+            eval_count=int(body.get("eval_count") or 0),
             raw_message=message,
+        )
+
+    def chat_stream(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]] | None = None,
+        on_token: Any = None,
+    ) -> LLMReply:
+        """Stream POST /api/chat NDJSON while suppressing thinking text and collecting tool_calls."""
+        payload: dict[str, Any] = {
+            "model": self.model,
+            "messages": messages,
+            "stream": True,
+            "keep_alive": self.keep_alive,
+            "options": {
+                "temperature": self.temperature,
+                "num_ctx": self.num_ctx,
+            },
+        }
+        if self.think is not None:
+            payload["think"] = self.think
+        if tools:
+            payload["tools"] = tools
+
+        start = time.monotonic()
+        raw_parts: list[str] = []
+        thinking_parts: list[str] = []
+        parsed_calls: list[ToolCallRequest] = []
+        prompt_eval_count = 0
+        eval_count = 0
+        model_name = self.model
+
+        # Thinking-aware stream buffer: qwen3:4b under think=False can emit reasoning
+        # followed by `</think>\n\n<answer>`. Buffer until reasoning closes before emitting.
+        buffer = ""
+        think_closed = False
+        emitted_any = False
+
+        try:
+            with self._client() as client:
+                with client.stream("POST", "/api/chat", json=payload) as resp:
+                    resp.raise_for_status()
+                    for line in resp.iter_lines():
+                        if not line:
+                            continue
+                        chunk = json.loads(line)
+                        if not isinstance(chunk, dict):
+                            continue
+                        if chunk.get("model"):
+                            model_name = str(chunk["model"])
+                        msg = chunk.get("message") or {}
+                        if isinstance(msg, dict):
+                            if msg.get("thinking"):
+                                thinking_parts.append(str(msg["thinking"]))
+                                think_closed = True
+                            raw_tcs = msg.get("tool_calls") or []
+                            if isinstance(raw_tcs, list):
+                                for idx, call in enumerate(raw_tcs):
+                                    if not isinstance(call, dict):
+                                        continue
+                                    fn = call.get("function") if isinstance(call.get("function"), dict) else {}
+                                    name = fn.get("name")
+                                    if not isinstance(name, str) or not name:
+                                        continue
+                                    raw_args = fn.get("arguments", {})
+                                    if isinstance(raw_args, str):
+                                        try:
+                                            decoded = json.loads(raw_args)
+                                            args_dict = decoded if isinstance(decoded, dict) else {}
+                                        except json.JSONDecodeError:
+                                            args_dict = {}
+                                    elif isinstance(raw_args, dict):
+                                        args_dict = raw_args
+                                    else:
+                                        args_dict = {}
+                                    parsed_calls.append(
+                                        ToolCallRequest(
+                                            name=name,
+                                            arguments=args_dict,
+                                            call_id=str(call.get("id") or f"call_{len(parsed_calls) + idx}"),
+                                        )
+                                    )
+                            piece = str(msg.get("content") or "")
+                            if piece:
+                                raw_parts.append(piece)
+                                if on_token is not None and not parsed_calls:
+                                    if think_closed:
+                                        piece_to_emit = piece.lstrip("\n") if not emitted_any else piece
+                                        if piece_to_emit:
+                                            on_token(piece_to_emit)
+                                            emitted_any = True
+                                    else:
+                                        buffer += piece
+                                        lower_buf = buffer.lower()
+                                        close_idx = lower_buf.find("</think>")
+                                        if close_idx != -1:
+                                            think_closed = True
+                                            after = buffer[close_idx + len("</think>") :].lstrip()
+                                            buffer = ""
+                                            if after:
+                                                on_token(after)
+                                                emitted_any = True
+                        if chunk.get("done"):
+                            prompt_eval_count = int(chunk.get("prompt_eval_count") or 0)
+                            eval_count = int(chunk.get("eval_count") or 0)
+        except httpx.HTTPError as exc:
+            raise OllamaUnavailableError(
+                f"Ollama streaming /api/chat failed on {self.host} for model {self.model!r}: {exc}"
+            ) from exc
+
+        raw_content = "".join(raw_parts)
+        clean_content = strip_thinking_text(raw_content)
+        if on_token is not None and not parsed_calls and not think_closed and clean_content:
+            on_token(clean_content)
+
+        latency_ms = round((time.monotonic() - start) * 1000.0, 1)
+        return LLMReply(
+            content=clean_content,
+            raw_content=raw_content,
+            thinking="".join(thinking_parts) or None,
+            tool_calls=parsed_calls,
+            model=model_name,
+            latency_ms=latency_ms,
+            prompt_eval_count=prompt_eval_count,
+            eval_count=eval_count,
+            raw_message={"role": "assistant", "content": raw_content},
         )
