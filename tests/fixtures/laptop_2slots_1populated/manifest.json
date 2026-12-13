@@ -1,0 +1,60 @@
+{
+  "description": "Laptop with 16 GB RAM in 1 of 2 SODIMM slots, 64 GB board max, NVMe SSD, battery",
+  "which": [
+    "lscpu",
+    "lsblk",
+    "lspci",
+    "lsusb",
+    "ip",
+    "dmidecode",
+    "systemd-detect-virt",
+    "uname"
+  ],
+  "commands": {
+    "lscpu_json": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/lscpu_json.stdout"
+    },
+    "lsblk_json": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/lsblk_json.stdout"
+    },
+    "lspci_mm_nn": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/lspci_mm_nn.stdout"
+    },
+    "lspci_mm": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/lspci_mm.stdout"
+    },
+    "lsusb": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/lsusb.stdout"
+    },
+    "ip_link_json": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/ip_link_json.stdout"
+    },
+    "systemd_detect_virt": {
+      "status": "error",
+      "returncode": 1,
+      "stdout_file": "commands/systemd_detect_virt.stdout"
+    },
+    "uname_info": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/uname_info.stdout"
+    },
+    "dmidecode_memory_sudo": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/dmidecode_memory_sudo.stdout"
+    }
+  }
+}

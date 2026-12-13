@@ -1,0 +1,37 @@
+{
+  "blockdevices": [
+    {
+      "name": "nvme0n1",
+      "model": "FastNVMe 1TB",
+      "size": 1000204886016,
+      "type": "disk",
+      "rota": false,
+      "tran": "nvme",
+      "mountpoints": [
+        "/"
+      ]
+    },
+    {
+      "name": "sda",
+      "model": "Sample SATA SSD 500GB",
+      "size": 500107862016,
+      "type": "disk",
+      "rota": false,
+      "tran": "sata",
+      "mountpoints": [
+        "/data"
+      ]
+    },
+    {
+      "name": "sdb",
+      "model": "Sample Archive HDD 2TB",
+      "size": 2000398934016,
+      "type": "disk",
+      "rota": true,
+      "tran": "sata",
+      "mountpoints": [
+        "/backup"
+      ]
+    }
+  ]
+}

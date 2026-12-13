@@ -1,0 +1,1 @@
+{"blockdevices": [{"name": "mmcblk0", "model": "SD64G", "size": 63864569856, "type": "disk", "rota": false, "tran": "mmc", "mountpoints": ["/"]}]}

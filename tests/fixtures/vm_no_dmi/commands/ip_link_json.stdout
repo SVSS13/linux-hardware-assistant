@@ -1,0 +1,1 @@
+[{"ifname": "lo", "link_type": "loopback", "operstate": "UNKNOWN", "mtu": 65536}, {"ifname": "eth0", "link_type": "ether", "operstate": "UP", "mtu": 1500, "address": "02:00:00:00:00:10"}]

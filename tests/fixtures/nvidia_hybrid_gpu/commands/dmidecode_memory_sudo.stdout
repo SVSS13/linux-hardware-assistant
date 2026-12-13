@@ -1,0 +1,32 @@
+# dmidecode 3.5
+Handle 0x0010, DMI type 16, 23 bytes
+Physical Memory Array
+	Location: System Board Or Motherboard
+	Use: System Memory
+	Maximum Capacity: 64 GB
+	Number Of Devices: 2
+
+Handle 0x0011, DMI type 17, 92 bytes
+Memory Device
+	Size: 16 GB
+	Form Factor: SODIMM
+	Locator: DIMM_A
+	Type: DDR4
+	Speed: 3200 MT/s
+	Manufacturer: SampleMemCorp
+	Serial Number: FAKE-SN-0001
+	Asset Tag: FAKE-ASSET-01
+	Part Number: FAKE-PART-16G
+	Configured Memory Speed: 3200 MT/s
+
+Handle 0x0012, DMI type 17, 92 bytes
+Memory Device
+	Size: No Module Installed
+	Form Factor: Unknown
+	Locator: DIMM_B
+	Type: Unknown
+	Speed: Unknown
+	Manufacturer: Not Specified
+	Serial Number: NO DIMM
+	Asset Tag: NO DIMM
+	Part Number: NO DIMM

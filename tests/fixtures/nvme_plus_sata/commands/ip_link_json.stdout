@@ -1,0 +1,25 @@
+[
+  {
+    "ifname": "lo",
+    "link_type": "loopback",
+    "operstate": "UNKNOWN",
+    "mtu": 65536,
+    "address": "00:00:00:00:00:00"
+  },
+  {
+    "ifname": "enp3s0",
+    "link_type": "ether",
+    "operstate": "DOWN",
+    "mtu": 1500,
+    "address": "02:00:00:00:00:01",
+    "broadcast": "ff:ff:ff:ff:ff:ff"
+  },
+  {
+    "ifname": "wlan0",
+    "link_type": "ether",
+    "operstate": "UP",
+    "mtu": 1500,
+    "address": "02:00:00:00:00:02",
+    "permaddr": "02:00:00:00:00:02"
+  }
+]

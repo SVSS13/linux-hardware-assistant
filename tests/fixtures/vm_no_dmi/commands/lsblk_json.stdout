@@ -1,0 +1,1 @@
+{"blockdevices": [{"name": "vda", "model": "VirtIO Block", "size": 42949672960, "type": "disk", "rota": false, "tran": null, "mountpoints": ["/"]}]}

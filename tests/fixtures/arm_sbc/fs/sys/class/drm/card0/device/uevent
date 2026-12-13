@@ -1,0 +1,2 @@
+DRIVER=vc4-drm
+OF_FULLNAME=/gpu

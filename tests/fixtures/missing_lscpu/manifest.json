@@ -1,0 +1,41 @@
+{
+  "description": "Minimal Linux environment without lscpu installed (falls back to /proc/cpuinfo)",
+  "which": [
+    "lsblk",
+    "lspci",
+    "ip",
+    "uname"
+  ],
+  "commands": {
+    "lscpu_json": {
+      "status": "missing_tool",
+      "returncode": 127,
+      "stderr_file": "commands/lscpu_json.stderr"
+    },
+    "lsblk_json": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/lsblk_json.stdout"
+    },
+    "lspci_mm_nn": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/lspci_mm_nn.stdout"
+    },
+    "lspci_mm": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/lspci_mm.stdout"
+    },
+    "ip_link_json": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/ip_link_json.stdout"
+    },
+    "uname_info": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/uname_info.stdout"
+    }
+  }
+}

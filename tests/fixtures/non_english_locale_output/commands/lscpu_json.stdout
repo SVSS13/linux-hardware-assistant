@@ -1,0 +1,48 @@
+{
+  "lscpu": [
+    {
+      "field": "Architektur:",
+      "data": "x86_64"
+    },
+    {
+      "field": "CPU(s):",
+      "data": "12"
+    },
+    {
+      "field": "Thread(s) pro Kern:",
+      "data": "2"
+    },
+    {
+      "field": "Kern(e) pro Sockel:",
+      "data": "6"
+    },
+    {
+      "field": "Sockel:",
+      "data": "1"
+    },
+    {
+      "field": "Anbieterkennung:",
+      "data": "AuthenticAMD"
+    },
+    {
+      "field": "Modellname:",
+      "data": "AMD Ryzen 5 7640U"
+    },
+    {
+      "field": "Maximale Taktfrequenz der CPU:",
+      "data": "4900,0000"
+    },
+    {
+      "field": "Minimale Taktfrequenz der CPU:",
+      "data": "400,0000"
+    },
+    {
+      "field": "Virtualisierung:",
+      "data": "AMD-V"
+    },
+    {
+      "field": "Markierungen:",
+      "data": "fpu svm avx avx2 avx512f aes"
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{"lscpu": [{"field": "Architecture:", "data": "x86_64"}, {"field": "CPU(s):", "data": "4"}, {"field": "Core(s) per socket:", "data": "4"}, {"field": "Socket(s):", "data": "1"}, {"field": "Model name:", "data": "QEMU Virtual CPU version 2.5+"}, {"field": "Flags:", "data": "fpu avx avx2 aes"}]}

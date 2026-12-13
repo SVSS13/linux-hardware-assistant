@@ -1,0 +1,45 @@
+# dmidecode 3.5
+Handle 0x0010, DMI type 16, 23 bytes
+Physical Memory Array
+	Location: System Board Or Motherboard
+	Use: System Memory
+	Maximum Capacity: 128 GB
+	Number Of Devices: 4
+
+Handle 0x0011, DMI type 17, 92 bytes
+Memory Device
+	Size: 16 GB
+	Form Factor: DIMM
+	Locator: DIMM_A1
+	Type: DDR5
+	Speed: 5600 MT/s
+	Manufacturer: SampleMemCorp
+	Serial Number: FAKE-SN-1001
+	Part Number: FAKE-PART-A1
+	Configured Memory Speed: 5200 MT/s
+
+Handle 0x0012, DMI type 17, 92 bytes
+Memory Device
+	Size: No Module Installed
+	Form Factor: DIMM
+	Locator: DIMM_A2
+	Type: Unknown
+
+Handle 0x0013, DMI type 17, 92 bytes
+Memory Device
+	Size: 16 GB
+	Form Factor: DIMM
+	Locator: DIMM_B1
+	Type: DDR5
+	Speed: 5600 MT/s
+	Manufacturer: SampleMemCorp
+	Serial Number: FAKE-SN-1002
+	Part Number: FAKE-PART-B1
+	Configured Memory Speed: 5200 MT/s
+
+Handle 0x0014, DMI type 17, 92 bytes
+Memory Device
+	Size: No Module Installed
+	Form Factor: DIMM
+	Locator: DIMM_B2
+	Type: Unknown

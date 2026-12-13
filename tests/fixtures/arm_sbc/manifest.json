@@ -1,0 +1,37 @@
+{
+  "description": "ARM64 single-board computer (no PCI/lspci, no dmidecode, eMMC/SD storage, DRM GPU)",
+  "which": [
+    "lscpu",
+    "lsblk",
+    "lsusb",
+    "ip",
+    "uname"
+  ],
+  "commands": {
+    "lscpu_json": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/lscpu_json.stdout"
+    },
+    "lsblk_json": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/lsblk_json.stdout"
+    },
+    "lsusb": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/lsusb.stdout"
+    },
+    "ip_link_json": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/ip_link_json.stdout"
+    },
+    "uname_info": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/uname_info.stdout"
+    }
+  }
+}

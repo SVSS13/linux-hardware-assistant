@@ -1,0 +1,79 @@
+processor	: 0
+vendor_id	: GenuineIntel
+model name	: Intel(R) Core(TM) i5-1135G7 @ 2.40GHz
+cpu MHz		: 2400.000
+cache size	: 8192 KB
+physical id	: 0
+core id		: 0
+cpu cores	: 4
+flags		: fpu vmx avx avx2 avx512f aes
+
+processor	: 1
+vendor_id	: GenuineIntel
+model name	: Intel(R) Core(TM) i5-1135G7 @ 2.40GHz
+cpu MHz		: 2400.000
+cache size	: 8192 KB
+physical id	: 0
+core id		: 0
+cpu cores	: 4
+flags		: fpu vmx avx avx2 avx512f aes
+
+processor	: 2
+vendor_id	: GenuineIntel
+model name	: Intel(R) Core(TM) i5-1135G7 @ 2.40GHz
+cpu MHz		: 2400.000
+cache size	: 8192 KB
+physical id	: 0
+core id		: 1
+cpu cores	: 4
+flags		: fpu vmx avx avx2 avx512f aes
+
+processor	: 3
+vendor_id	: GenuineIntel
+model name	: Intel(R) Core(TM) i5-1135G7 @ 2.40GHz
+cpu MHz		: 2400.000
+cache size	: 8192 KB
+physical id	: 0
+core id		: 1
+cpu cores	: 4
+flags		: fpu vmx avx avx2 avx512f aes
+
+processor	: 4
+vendor_id	: GenuineIntel
+model name	: Intel(R) Core(TM) i5-1135G7 @ 2.40GHz
+cpu MHz		: 2400.000
+cache size	: 8192 KB
+physical id	: 0
+core id		: 2
+cpu cores	: 4
+flags		: fpu vmx avx avx2 avx512f aes
+
+processor	: 5
+vendor_id	: GenuineIntel
+model name	: Intel(R) Core(TM) i5-1135G7 @ 2.40GHz
+cpu MHz		: 2400.000
+cache size	: 8192 KB
+physical id	: 0
+core id		: 2
+cpu cores	: 4
+flags		: fpu vmx avx avx2 avx512f aes
+
+processor	: 6
+vendor_id	: GenuineIntel
+model name	: Intel(R) Core(TM) i5-1135G7 @ 2.40GHz
+cpu MHz		: 2400.000
+cache size	: 8192 KB
+physical id	: 0
+core id		: 3
+cpu cores	: 4
+flags		: fpu vmx avx avx2 avx512f aes
+
+processor	: 7
+vendor_id	: GenuineIntel
+model name	: Intel(R) Core(TM) i5-1135G7 @ 2.40GHz
+cpu MHz		: 2400.000
+cache size	: 8192 KB
+physical id	: 0
+core id		: 3
+cpu cores	: 4
+flags		: fpu vmx avx avx2 avx512f aes

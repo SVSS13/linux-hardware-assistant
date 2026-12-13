@@ -1,0 +1,66 @@
+{
+  "description": "Desktop with 32 GB (2x16 GB DDR5) in 2 of 4 slots, 128 GB max, no battery, discrete GPU",
+  "which": [
+    "lscpu",
+    "lsblk",
+    "lspci",
+    "lsusb",
+    "ip",
+    "dmidecode",
+    "systemd-detect-virt",
+    "uname",
+    "nvidia-smi"
+  ],
+  "commands": {
+    "lscpu_json": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/lscpu_json.stdout"
+    },
+    "lsblk_json": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/lsblk_json.stdout"
+    },
+    "lspci_mm_nn": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/lspci_mm_nn.stdout"
+    },
+    "lspci_mm": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/lspci_mm.stdout"
+    },
+    "nvidia_smi": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/nvidia_smi.stdout"
+    },
+    "lsusb": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/lsusb.stdout"
+    },
+    "ip_link_json": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/ip_link_json.stdout"
+    },
+    "systemd_detect_virt": {
+      "status": "error",
+      "returncode": 1,
+      "stdout_file": "commands/systemd_detect_virt.stdout"
+    },
+    "uname_info": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/uname_info.stdout"
+    },
+    "dmidecode_memory_sudo": {
+      "status": "ok",
+      "returncode": 0,
+      "stdout_file": "commands/dmidecode_memory_sudo.stdout"
+    }
+  }
+}

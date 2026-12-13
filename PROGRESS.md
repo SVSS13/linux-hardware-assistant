@@ -11,3 +11,8 @@
 
 - **Built:** `hwassistant/safety/registry.py` (static argv command registry, exact DMI file allow-list, file/glob allow-lists, sanitized env), `hwassistant/safety/allowlist.py` (`BlockedAttemptLog`, `ToolCallValidator`, realpath symlink-escape validation, block-device validator), `hwassistant/safety/runner.py` (`CommandRunner`, `RealRunner`, `FixtureRunner`, `sudo -n` narrow dmidecode path + `--dmidecode-file` snapshot support), and `tests/test_safety.py`.
 - **Verification:** `make test` -> 37 passed in 0.12s (including independent hardcoded denylist test, symlink-escape tests, sanitized env/output cap/timeout/permission_denied/snapshot tests, and 212-case fuzz test).
+
+## Step 3: Tools, parsers, and scenario fixtures
+
+- **Built:** 10 normalized parsers under `hwassistant/parsers/` (with parse-time dropping of DIMM serial/asset/part numbers and network MAC addresses), 10 typed domain tools + `ToolEnvelope` + `ToolRegistry` under `hwassistant/tools/`, all 11 sanitized scenario fixtures under `tests/fixtures/`, `scripts/capture_fixture.py` (non-root sanitized host capture), and `tests/test_parsers_and_tools.py`.
+- **Verification:** `make test` -> 85 passed in 0.31s (covers malformed inputs for every parser, parse-time PII stripping, snapshot mode, permission_denied partial handling, and full 10-tool x 11-scenario matrix).
