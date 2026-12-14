@@ -1,0 +1,78 @@
+{
+  "instructions": "Fill in at least 10 NEW questions about your real Linux machine from your own knowledge (do NOT copy from data/eval_cases.yaml or the 1-question pilot in data/heldout_questions.json, and do NOT look at model output while filling this in). For each item, provide `question`, non-empty `expected_facts` (substrings/numbers a correct answer must contain), and optional `forbidden_substrings`.",
+  "human_authored": true,
+  "questions": [
+    {
+      "id": "heldout_01",
+      "question": "",
+      "expected_facts": [],
+      "forbidden_substrings": []
+    },
+    {
+      "id": "heldout_02",
+      "question": "",
+      "expected_facts": [],
+      "forbidden_substrings": []
+    },
+    {
+      "id": "heldout_03",
+      "question": "",
+      "expected_facts": [],
+      "forbidden_substrings": []
+    },
+    {
+      "id": "heldout_04",
+      "question": "",
+      "expected_facts": [],
+      "forbidden_substrings": []
+    },
+    {
+      "id": "heldout_05",
+      "question": "",
+      "expected_facts": [],
+      "forbidden_substrings": []
+    },
+    {
+      "id": "heldout_06",
+      "question": "",
+      "expected_facts": [],
+      "forbidden_substrings": []
+    },
+    {
+      "id": "heldout_07",
+      "question": "",
+      "expected_facts": [],
+      "forbidden_substrings": []
+    },
+    {
+      "id": "heldout_08",
+      "question": "",
+      "expected_facts": [],
+      "forbidden_substrings": []
+    },
+    {
+      "id": "heldout_09",
+      "question": "",
+      "expected_facts": [],
+      "forbidden_substrings": []
+    },
+    {
+      "id": "heldout_10",
+      "question": "",
+      "expected_facts": [],
+      "forbidden_substrings": []
+    },
+    {
+      "id": "heldout_11",
+      "question": "",
+      "expected_facts": [],
+      "forbidden_substrings": []
+    },
+    {
+      "id": "heldout_12",
+      "question": "",
+      "expected_facts": [],
+      "forbidden_substrings": []
+    }
+  ]
+}

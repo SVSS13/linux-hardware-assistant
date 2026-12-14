@@ -124,12 +124,41 @@ Choose either option to unlock DIMM slot details and upgrade headroom:
 
 ---
 
+## Evaluate This Project Independently
+
+**No personal API keys, cloud accounts, SSH access, or private credentials are required.** All inference runs locally via Ollama (`127.0.0.1:11434`), and the full 148-test offline suite runs without Ollama, root privileges, or real hardware.
+
+- **Full Engineering Documentation (Markdown):** [PROJECT_DOCUMENT.md](PROJECT_DOCUMENT.md)
+- **Professional Word Report (DOCX):** [PROJECT_DOCUMENTATION.docx](PROJECT_DOCUMENTATION.docx)
+- **Step-by-Step Interviewer Guide:** [docs/INTERVIEWER_EVALUATION_GUIDE.md](docs/INTERVIEWER_EVALUATION_GUIDE.md)
+
+**Offline verification (Python 3.13 + Node 24, no Ollama needed):**
+```zsh
+git clone https://github.com/SVSS13/linux-hardware-assistant.git
+cd linux-hardware-assistant
+make setup                     # creates .venv and installs pinned packages (~9–11 s)
+make test                      # 148 offline tests pass in ~1 s
+make privacy-scan              # verifies 0 local identifiers in tracked files & git history
+npm --prefix frontend install && npm --prefix frontend run build
+```
+
+**Live local evaluation (requires Ollama installed independently + `ollama pull qwen3:4b`):**
+```zsh
+ollama pull qwen3:4b           # ~2.5 GB local model, zero cloud API keys
+make test-live                 # 3 live integration tests (Ollama + real storage & dual GPUs)
+make api                       # Terminal 1: loopback FastAPI on 127.0.0.1:8765
+make web                       # Terminal 2: React Inspector UI on 127.0.0.1:5173
+```
+
+---
+
 ## Documentation Index
 
 - [PROJECT_DOCUMENT.md](PROJECT_DOCUMENT.md) — Comprehensive engineering document (stack, requirements, DSA/algorithms, LLM prompt processing, architecture, safety, analytics, UI visuals, talking points).
+- [PROJECT_DOCUMENTATION.docx](PROJECT_DOCUMENTATION.docx) — Publication-grade Microsoft Word engineering report with cover illustration, 12 original diagrams, 5 real UI screenshots, automatic TOC, and independent evaluator chapter.
+- [docs/INTERVIEWER_EVALUATION_GUIDE.md](docs/INTERVIEWER_EVALUATION_GUIDE.md) — Independent evaluator walkthrough (source review, offline testing, live demo, 14-area checklist).
 - [docs/REQUIREMENTS_MATRIX.md](docs/REQUIREMENTS_MATRIX.md) — Requirement-to-code-to-test traceability matrix.
 - [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) — Trust boundaries, attack vectors, mitigations, and test proofs.
 - [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) — Honest hardware, model, and evaluation limitations.
 - [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) — 2–3 minute interview demo walkthrough.
-- [docs/WORD_DOC_UPDATES.md](docs/WORD_DOC_UPDATES.md) — Copy-paste sections for external documentation.
 - [docs/sudoers.d/hwassistant.example](docs/sudoers.d/hwassistant.example) — Narrow `dmidecode` sudoers template.
