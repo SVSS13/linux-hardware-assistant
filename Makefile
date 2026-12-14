@@ -6,7 +6,7 @@ VENV_PIP := $(VENV)/bin/pip
 VENV_PYTEST := $(VENV)/bin/pytest
 HWA_WEB_PORT ?= 8765
 
-.PHONY: setup test test-live eval heldout eval-heldout chat doctor privacy-scan api web
+.PHONY: setup test test-live eval eval-quick heldout eval-heldout chat doctor privacy-scan api web
 
 setup:
 	$(PYTHON) -m venv $(VENV)
@@ -20,7 +20,10 @@ test-live:
 	$(VENV_PYTEST) -m live
 
 eval:
-	$(VENV_PY) scripts/eval.py
+	$(VENV_PY) scripts/eval.py --resume
+
+eval-quick:
+	$(VENV_PY) scripts/eval.py --quick
 
 heldout:
 	$(VENV_PY) scripts/heldout.py

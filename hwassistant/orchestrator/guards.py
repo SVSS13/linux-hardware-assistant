@@ -30,10 +30,22 @@ REDUNDANT_NUMERIC_KEYS = frozenset(
 )
 
 
+UNTAGGED_MONOLOGUE_RE = (
+    "okay, let's see. the user is asking",
+    "first, i called the get_",
+    "let me check the tool",
+    "i need to call the",
+    "wait, the rules say",
+)
+
+
 def has_thinking_leak(text: str) -> bool:
-    """Return True if raw thinking tags leaked into user-facing text."""
+    """Return True if raw thinking tags or truncated chain-of-thought monologue leaked."""
     lower = (text or "").lower()
-    return "<think>" in lower or "</think>" in lower
+    if "<think>" in lower or "</think>" in lower:
+        return True
+    stripped = lower.lstrip()
+    return any(stripped.startswith(prefix) for prefix in UNTAGGED_MONOLOGUE_RE)
 
 
 def compact_envelope_dict(envelope: ToolEnvelope, *, aggressive: bool = False) -> dict[str, Any]:

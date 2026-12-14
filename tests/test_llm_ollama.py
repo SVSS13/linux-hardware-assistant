@@ -204,6 +204,27 @@ def test_ollama_chat_strips_thinking_and_parses_string_tool_args() -> None:
     assert reply.tool_calls[0].arguments == {"bus": "usb"}
 
 
+def test_ollama_chat_detects_truncated_untagged_thinking_when_done_reason_is_length() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "model": "qwen3:4b",
+                "done_reason": "length",
+                "message": {
+                    "role": "assistant",
+                    "content": "Okay, let's see. The user is asking about RAM slots and I called get_memory...",
+                },
+            },
+        )
+
+    client = OllamaClient(think=False, transport=httpx.MockTransport(handler))
+    reply = client.chat([{"role": "user", "content": "How many slots are free?"}])
+    assert reply.truncated_thinking is True
+    assert reply.content == ""
+    assert reply.thinking is not None and "Okay, let's see" in reply.thinking
+
+
 @pytest.mark.live
 def test_live_ollama_qwen3_4b_tool_calling_smoke() -> None:
     """Live smoke test (run via `make test-live`) verifying real local tool calls."""

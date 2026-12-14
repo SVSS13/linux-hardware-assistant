@@ -321,6 +321,22 @@ def test_cache_static_vs_dynamic_ttl() -> None:
     assert cache.get("get_cpu", {}) is not None
 
 
+def test_duplicate_tool_call_in_same_turn_forces_synthesis() -> None:
+    orch, llm = _make_orch(
+        "nvme_plus_sata",
+        [
+            LLMReply(tool_calls=[ToolCallRequest(name="get_storage", arguments={})]),
+            # Model tries to call the exact same tool again instead of answering
+            LLMReply(tool_calls=[ToolCallRequest(name="get_storage", arguments={})]),
+            LLMReply(content="Yes, nvme0n1 is an NVMe SSD (1000.2 GB)."),
+        ],
+    )
+    res = orch.ask("Is my SSD NVMe?")
+    assert [t.tool for t in res.tool_trace] == ["get_storage"]
+    assert llm.calls[-1]["tools"] is None
+    assert res.verification.passed is True
+
+
 def test_full_orchestrator_session_opens_zero_non_loopback_sockets(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -68,6 +68,7 @@ class TurnFlags(BaseModel):
     skipped_tool_retry_used: bool = False
     fallback_router_used: bool = False
     answered_from_raw_facts: bool = False
+    regen_timeout: bool = False
     read_only_refusal: bool = False
     out_of_scope: bool = False
     thinking_stripped: bool = False
@@ -271,13 +272,16 @@ class Orchestrator:
         draft_answer = ""
         skipped_retried = False
         streamed_answer_emitted = False
+        called_this_turn: set[str] = set()
+        force_no_tools = False
 
         for _iteration in range(max_iter):
-            # Keep tools available so multi-tool chaining works; stream final tokens once tools have run.
+            # Keep tools available for multi-tool chaining, unless a duplicate call forced synthesis.
             can_stream_now = stream and bool(turn_envelopes) and on_token is not None
+            active_tools = None if force_no_tools else tools_schema
             reply, last_sent_messages = self._call_llm(
                 messages,
-                tools=tools_schema,
+                tools=active_tools,
                 telemetry=telemetry,
                 flags=flags,
                 stream=can_stream_now,
@@ -287,7 +291,19 @@ class Orchestrator:
                 streamed_answer_emitted = True
 
             if reply.tool_calls:
-                # Append assistant message requesting tool calls.
+                # Detect redundant repeat tool calls in the same turn and force final synthesis.
+                deduped_calls = []
+                for tc in reply.tool_calls:
+                    key = f"{tc.name}:{sorted(tc.arguments.items())}"
+                    if key not in called_this_turn:
+                        deduped_calls.append((tc, key))
+                if not deduped_calls:
+                    force_no_tools = True
+                    if on_status is not None:
+                        on_status("Synthesizing grounded answer from collected facts...")
+                    continue
+
+                # Append assistant message requesting only the new (non-duplicate) tool calls.
                 messages.append(
                     {
                         "role": "assistant",
@@ -299,11 +315,12 @@ class Orchestrator:
                                     "arguments": tc.arguments,
                                 }
                             }
-                            for tc in reply.tool_calls
+                            for tc, _ in deduped_calls
                         ],
                     }
                 )
-                for tc in reply.tool_calls:
+                for tc, key in deduped_calls:
+                    called_this_turn.add(key)
                     env, trace, err = self._execute_tool(
                         tc.name, tc.arguments, on_status=on_status
                     )
@@ -431,14 +448,18 @@ class Orchestrator:
                         ),
                     },
                 ]
-                regen_reply, last_sent_messages = self._call_llm(
-                    regen_msgs,
-                    tools=None,
-                    telemetry=telemetry,
-                    flags=flags,
-                    stream=False,
-                )
-                regen_answer = strip_thinking_text(regen_reply.content)
+                try:
+                    regen_reply, last_sent_messages = self._call_llm(
+                        regen_msgs,
+                        tools=None,
+                        telemetry=telemetry,
+                        flags=flags,
+                        stream=False,
+                    )
+                    regen_answer = strip_thinking_text(regen_reply.content)
+                except Exception:
+                    flags.regen_timeout = True
+                    regen_answer = ""
                 regen_check = verify_answer_grounding(
                     regen_answer,
                     verify_envelopes,

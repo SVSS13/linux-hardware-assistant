@@ -20,9 +20,11 @@ class LLMConfig(BaseModel):
     fallback_model: str = "qwen3:8b"
     temperature: float = 0.0
     num_ctx: int = 4096
+    num_predict: int = 1024
+    repeat_penalty: float = 1.1
     keep_alive: str = "10m"
     think: bool = False
-    request_timeout_seconds: float = 90.0
+    request_timeout_seconds: float = 120.0
     readiness_retries: int = 5
     readiness_backoff_seconds: float = 0.5
 

@@ -99,6 +99,8 @@ class OllamaClient(LLMClient):
         model: str = "qwen3:4b",
         temperature: float = 0.0,
         num_ctx: int = 8192,
+        num_predict: int = 1024,
+        repeat_penalty: float = 1.1,
         keep_alive: str = "10m",
         think: bool | None = False,
         timeout_seconds: float = 60.0,
@@ -113,6 +115,8 @@ class OllamaClient(LLMClient):
         self.model = model
         self.temperature = float(temperature)
         self.num_ctx = int(num_ctx)
+        self.num_predict = int(num_predict)
+        self.repeat_penalty = float(repeat_penalty)
         self.keep_alive = keep_alive
         self.think = think
         self.timeout_seconds = float(timeout_seconds)
@@ -203,6 +207,8 @@ class OllamaClient(LLMClient):
             "options": {
                 "temperature": self.temperature,
                 "num_ctx": self.num_ctx,
+                "num_predict": self.num_predict,
+                "repeat_penalty": self.repeat_penalty,
             },
         }
         if self.think is not None:
@@ -229,7 +235,24 @@ class OllamaClient(LLMClient):
         raw_content = str(message.get("content") or "")
         thinking = message.get("thinking")
         thinking_str = str(thinking) if thinking else None
-        clean_content = strip_thinking_text(raw_content)
+        done_reason = str(body.get("done_reason") or "") or None
+        truncated_thinking = False
+
+        # Guard against Ollama 0.30.5 think=False truncation: if generation hit num_predict
+        # (done_reason == "length") before emitting `</think>`, raw_content is untagged
+        # internal reasoning, NOT a user-facing answer.
+        if (
+            self.think is False
+            and done_reason == "length"
+            and raw_content
+            and "</think>" not in raw_content.lower()
+            and not message.get("tool_calls")
+        ):
+            thinking_str = raw_content
+            clean_content = ""
+            truncated_thinking = True
+        else:
+            clean_content = strip_thinking_text(raw_content)
 
         parsed_calls: list[ToolCallRequest] = []
         raw_tool_calls = message.get("tool_calls") or []
@@ -264,6 +287,8 @@ class OllamaClient(LLMClient):
             content=clean_content,
             raw_content=raw_content,
             thinking=thinking_str,
+            done_reason=done_reason,
+            truncated_thinking=truncated_thinking,
             tool_calls=parsed_calls,
             model=str(body.get("model") or self.model),
             latency_ms=latency_ms,
@@ -287,6 +312,8 @@ class OllamaClient(LLMClient):
             "options": {
                 "temperature": self.temperature,
                 "num_ctx": self.num_ctx,
+                "num_predict": self.num_predict,
+                "repeat_penalty": self.repeat_penalty,
             },
         }
         if self.think is not None:

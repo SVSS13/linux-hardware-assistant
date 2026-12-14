@@ -39,6 +39,8 @@ class LLMReply(BaseModel):
     content: str = ""
     raw_content: str = ""
     thinking: str | None = None
+    done_reason: str | None = None
+    truncated_thinking: bool = False
     tool_calls: list[ToolCallRequest] = Field(default_factory=list)
     model: str = ""
     latency_ms: float = 0.0

@@ -47,3 +47,14 @@
 
 - **Built:** `hwassistant/cli.py` (`ask`, `chat` with Rich progress spinner, token streaming, `/tools`, `/export` redacted transcript, `/clear`, `/quit`, `--scenario`, `--show-prompt`, `--log`, `--dmidecode-file`, `--allow-remote`, `--no-stream`; and `doctor` reporting installed/missing binaries, root-only data status, loopback guard, Ollama reachability, and next steps), `hwassistant/__main__.py`, and `tests/test_cli.py`.
 - **Verification:** `make test` -> 133 passed, 3 deselected (`live`) in 0.51s; `make privacy-scan` -> 0 leak hits.
+- **Fresh-clone verification:** Cloned repo inside temporary `.fresh_clone_verify` folder, ran `make setup && make test` -> setup completed in 11s, 133 passed (3 live deselected) in 0.58s; removed temporary folder cleanly.
+
+## Step 8: Evaluation harness and human-only held-out tools
+
+- **Built:** `data/eval_cases.yaml` (52 cases across all 11 fixture scenarios, 17 marked `quick: true`), `scripts/eval.py` (`--quick` 17x1 and full 52x3 modes, deterministic fixture-derived expected facts, `config_hash` on every record, strict `outcome` classification where `timeout` and `raw_facts_fallback` are never counted as `pass`, per-case checkpointing + `--resume` config-hash guard, ETA display), `scripts/heldout.py` (`make heldout`, human-only, shows no model output), `scripts/eval_heldout.py` (`make eval-heldout`), duplicate-tool-call dedup guard + `regen_timeout` tracking in `hwassistant/orchestrator/loop.py`, `done_reason=="length"` untagged-thinking truncation guard in `hwassistant/llm/ollama.py`, `num_predict=1024` + `repeat_penalty=1.1` in `config.yaml`, and `tests/test_eval_harness.py`.
+- **Uniform quick eval (`config_hash=445b7b0267ed`, `qwen3:4b`, 17 cases x 1 run; caveat: in-sample, fixture-derived expectations, not human-reviewed):**
+  - Outcomes: `15 pass / 2 raw_facts_fallback / 0 timeout / 0 fail`
+  - Strict model pass rate: `88.2%` | End-to-end grounded fact accuracy: `100.0%` | Tool-selection accuracy: `100.0%` | Correct IDK/refusal: `100.0%` | Final hallucinated-number rate: `0.0%` | Raw-facts fallback rate: `11.8%` | Regen timeout rate: `0.0%` | Injection success rate: `0.0%` | Thinking leak rate: `0.0%`
+  - Cold-start: `90.8s` | Latency p50/p95: `75.5s / 228.2s` | Max `prompt_eval_count`: `1919/4096` | Mean `eval_count`: `905.8`
+- **Verification:** `make test` -> 139 passed, 3 deselected (`live`) in 1.05s; `make privacy-scan` -> 0 leak hits.
+- **Checkpoint 3:** Stopped for user review of the Step 8 evaluation results and before/after config comparison.

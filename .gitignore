@@ -36,3 +36,7 @@ dist/
 
 # Local prompt file (contains local machine paths/username)
 BUILD_PROMPT.md
+
+# Incremental eval checkpoints and private human-authored held-out questions
+data/eval_progress.json
+data/heldout_questions.json

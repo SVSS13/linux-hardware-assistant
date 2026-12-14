@@ -83,6 +83,8 @@ def build_llm_client(
         model=model_override or cfg.llm.model,
         temperature=cfg.llm.temperature,
         num_ctx=cfg.llm.num_ctx,
+        num_predict=cfg.llm.num_predict,
+        repeat_penalty=cfg.llm.repeat_penalty,
         keep_alive=cfg.llm.keep_alive,
         think=cfg.llm.think,
         timeout_seconds=cfg.llm.request_timeout_seconds,
