@@ -4,7 +4,7 @@ Every requirement maps to concrete code, automated tests, and demo steps. Update
 
 | Requirement | Implemented by | Proven by | Status |
 |---|---|---|---|
-| Chat interface | `hwassistant/cli.py` (`chat` with `/tools`, `/export`, `/clear`, `/quit`, `ask`, `doctor`, Rich status + streaming), local web UI (`frontend/` in Step 9) | `tests/test_cli.py`, demo script | In progress (Step 7 CLI done; Web UI in Step 9) |
+| Chat interface | `hwassistant/cli.py` (`chat`, `ask`, `doctor`), local loopback FastAPI (`hwassistant/web/api.py`, `security.py`), React + TS + Vite + Tailwind + TanStack Query UI (`frontend/`) | `tests/test_cli.py`, `tests/test_web_api.py`, `npm --prefix frontend run build` (0 errors) | Done (Steps 7, 9) |
 | LLM calls tools, no guessing | Typed tool registry (`hwassistant/tools/`) + orchestrator loop (`hwassistant/orchestrator/loop.py`) + skipped-tool guard & keyword safety net (`guards.py`, `router_fallback.py`) | `tests/test_orchestrator.py`, `scripts/smoke_model.py` (5/5), `scripts/eval.py --quick` (100.0% tool selection across 17 cases, in-sample) | Done (Steps 6, 8) |
 | Parse and normalise output | Per-tool parsers (`hwassistant/parsers/`) into envelope schema (`hwassistant/tools/base.py`, 10 typed tools) | `tests/test_parsers_and_tools.py` across 11 scenarios + malformed-input tests | Done (Step 3) |
 | Follow-ups | Session history + static/dynamic TTL result cache (`hwassistant/orchestrator/cache.py`) + referential topic carry-over (`router_fallback.py`) | `tests/test_orchestrator.py` + follow-up cases in `data/eval_cases.yaml` (`scripts/eval.py`) | Done (Steps 6, 8) |

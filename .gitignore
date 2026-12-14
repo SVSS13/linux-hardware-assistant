@@ -33,6 +33,7 @@ frontend/node_modules/
 frontend/dist/
 node_modules/
 dist/
+*.tsbuildinfo
 
 # Local prompt file (contains local machine paths/username)
 BUILD_PROMPT.md

@@ -58,3 +58,9 @@
   - Cold-start: `90.8s` | Latency p50/p95: `75.5s / 228.2s` | Max `prompt_eval_count`: `1919/4096` | Mean `eval_count`: `905.8`
 - **Verification:** `make test` -> 139 passed, 3 deselected (`live`) in 1.05s; `make privacy-scan` -> 0 leak hits.
 - **Checkpoint 3:** Stopped for user review of the Step 8 evaluation results and before/after config comparison.
+
+## Step 9: Local API and Inspector UI
+
+- **Built:** Loopback-only FastAPI backend (`hwassistant/web/security.py`, `hwassistant/web/api.py`) enforcing Host header allow-list (`127.0.0.1`, `localhost`, `[::1]`), Origin/Referer checks on non-GET requests, no wildcard CORS, no cookies, security headers, and strictly read-only routes apart from `POST /chat`, implementing all 8 endpoints (`GET /health`, `GET /doctor`, `GET /tools` + `/tools/{name}`, `GET /safety`, `POST /chat`, `GET /scenarios`, `GET /eval/latest`, `GET /eval/heldout`) by reusing the existing orchestrator, tools, safety layer, and config. Built the minimal React + TypeScript + Vite + Tailwind + TanStack Query Inspector UI (`frontend/`, no UI kit) with scenario switcher in the header and all 5 pages (`Chat`, `Tool Inspector`, `Safety`, `Doctor`, `Eval` with caveat banner and separate `"Held-out (not used for tuning)"` card). Added `tests/test_web_api.py`.
+- **Verification:** `make test` -> 144 passed, 3 deselected (`live`) in <1s; `npm --prefix frontend run build` -> 0 errors (built in 719ms); `make privacy-scan` -> 0 leak hits.
+- **Checkpoint 4:** Stopped after Step 9 with UI startup instructions for user review before Steps 10–11.
