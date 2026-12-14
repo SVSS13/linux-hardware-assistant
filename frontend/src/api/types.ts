@@ -35,6 +35,7 @@ export interface TurnFlags {
   skipped_tool_retry_used: boolean;
   fallback_router_used: boolean;
   answered_from_raw_facts: boolean;
+  truncated_thinking?: boolean;
   regen_timeout: boolean;
   read_only_refusal: boolean;
   out_of_scope: boolean;

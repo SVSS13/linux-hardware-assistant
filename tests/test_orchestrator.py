@@ -45,9 +45,10 @@ class StubLLM(LLMClient):
             return LLMReply(content="No further stub replies configured.")
         reply = self._replies.pop(0)
         # Mirror OllamaClient behavior: strip thinking text on content while preserving raw_content.
-        if not reply.raw_content:
-            reply.raw_content = reply.content
-        reply.content = strip_thinking_text(reply.raw_content)
+        if not reply.truncated_thinking:
+            if not reply.raw_content:
+                reply.raw_content = reply.content
+            reply.content = strip_thinking_text(reply.raw_content)
         return reply
 
 
@@ -319,6 +320,143 @@ def test_cache_static_vs_dynamic_ttl() -> None:
     now["t"] = 120.0  # +20s: battery expired, cpu still cached
     assert cache.get("get_battery", {}) is None
     assert cache.get("get_cpu", {}) is not None
+
+
+def test_multipart_question_partial_tool_call_recovers_missing_tools() -> None:
+    """Regression test for Test A: model calls only get_system_overview on 3-part OS/GPU/RAM question."""
+    q = "1. What operating system am I running? 2. What GPUs are installed? 3. How much RAM do I have?"
+
+    # Case 1: Model calls only get_system_overview, tries to answer -> retry triggers remaining tools!
+    orch_retry, _ = _make_orch(
+        "laptop_2slots_1populated",
+        [
+            LLMReply(tool_calls=[ToolCallRequest(name="get_system_overview", arguments={})]),
+            LLMReply(content="1. You are running Ubuntu 24.04.1 LTS."),
+            LLMReply(
+                tool_calls=[
+                    ToolCallRequest(name="get_gpu", arguments={}),
+                    ToolCallRequest(name="get_memory", arguments={}),
+                ]
+            ),
+            LLMReply(
+                content=(
+                    "1. Ubuntu 24.04.1 LTS (kernel 6.8.0-45-generic).\n"
+                    "2. Intel Alder Lake-P Integrated Graphics (iGPU).\n"
+                    "3. 16 GB RAM installed in 1 of 2 slots (15.62 GiB visible, 9.0 GiB available)."
+                )
+            ),
+        ],
+    )
+    res_retry = orch_retry.ask(q)
+    assert res_retry.flags.skipped_tool_retry_used is True
+    assert res_retry.flags.fallback_router_used is False
+    assert set(t.tool for t in res_retry.tool_trace) == {
+        "get_system_overview",
+        "get_gpu",
+        "get_memory",
+    }
+    assert res_retry.verification.passed is True
+
+    # Case 2: Model STILL ignores missing tools after retry -> keyword safety-net fetches GPU & RAM!
+    orch_net, _ = _make_orch(
+        "laptop_2slots_1populated",
+        [
+            LLMReply(tool_calls=[ToolCallRequest(name="get_system_overview", arguments={})]),
+            LLMReply(content="1. You are running Ubuntu 24.04.1 LTS."),
+            LLMReply(content="1. Still only answering Ubuntu 24.04.1 LTS."),
+            LLMReply(
+                content=(
+                    "1. Ubuntu 24.04.1 LTS.\n"
+                    "2. Intel Alder Lake-P Integrated Graphics.\n"
+                    "3. 16 GB RAM installed."
+                )
+            ),
+        ],
+    )
+    res_net = orch_net.ask(q)
+    assert res_net.flags.skipped_tool_retry_used is True
+    assert res_net.flags.fallback_router_used is True
+    assert set(t.tool for t in res_net.tool_trace) == {
+        "get_system_overview",
+        "get_gpu",
+        "get_memory",
+    }
+    assert res_net.verification.passed is True
+
+
+def test_compound_single_question_does_not_overtrigger_multipart_guard() -> None:
+    """Single-clause compound phrases like 'CPU temperature' must not force unrelated tools."""
+    orch, _ = _make_orch(
+        "laptop_2slots_1populated",
+        [
+            LLMReply(tool_calls=[ToolCallRequest(name="get_sensors", arguments={})]),
+            LLMReply(content="Your CPU package temperature is 52.0°C."),
+        ],
+    )
+    res = orch.ask("What is my CPU temperature?")
+    assert [t.tool for t in res.tool_trace] == ["get_sensors"]
+    assert res.flags.skipped_tool_retry_used is False
+    assert res.flags.fallback_router_used is False
+    assert res.verification.passed is True
+
+
+def test_truncated_thinking_on_multitool_question_sets_flag_and_covers_all_topics() -> None:
+    """Regression test for Test B: truncated thinking triggers raw-facts fallback covering all 3 topics."""
+    q = "1. What operating system am I running? 2. What GPUs are installed? 3. How much RAM do I have?"
+    orch, _ = _make_orch(
+        "nvidia_hybrid_gpu",
+        [
+            LLMReply(
+                tool_calls=[
+                    ToolCallRequest(name="get_system_overview", arguments={}),
+                    ToolCallRequest(name="get_gpu", arguments={}),
+                    ToolCallRequest(name="get_memory", arguments={}),
+                ]
+            ),
+            # Both draft and regen hit num_predict mid-thought -> empty content + truncated_thinking=True
+            LLMReply(content="", raw_content="long reasoning...", done_reason="length", truncated_thinking=True),
+            LLMReply(content="", raw_content="long reasoning...", done_reason="length", truncated_thinking=True),
+        ],
+    )
+    res = orch.ask(q)
+    assert res.flags.truncated_thinking is True
+    assert res.flags.answered_from_raw_facts is True
+    assert any("empty_answer" in m for m in res.verification.mismatches)
+    # Raw-facts fallback MUST include all 3 requested topics (OS, both GPUs, and RAM)
+    lower = res.answer.lower()
+    assert "ubuntu" in lower
+    assert "intel" in lower and "nvidia" in lower and "4096 mib" in lower
+    assert "16 gb" in lower or "15.62 gib" in lower
+
+
+def test_verifier_accepts_grounded_os_kernel_vram_ram_availability_and_ddr_speed() -> None:
+    """Verify valid grounded claims pass, while invented values and MT/s-as-MHz conflation fail."""
+    runner = FixtureRunner(FIXTURES_ROOT / "nvidia_hybrid_gpu")
+    reg = build_default_registry()
+    envs = [reg.dispatch(t, {}, runner) for t in ("get_system_overview", "get_gpu", "get_memory", "get_cpu")]
+
+    valid_answer = (
+        "1. Ubuntu 24.04.1 LTS (kernel 6.12.0, x86_64).\n"
+        "2. Two GPUs: Intel TigerLake-H UHD Graphics (iGPU) and NVIDIA GeForce RTX 3050 Ti Mobile "
+        "(dGPU, 4096 MiB / 4 GB VRAM, driver 550.163.01).\n"
+        "3. 16 GB DDR4 RAM at 3200 MT/s (1600 MHz physical clock, 15.62 GiB total, 9.0 GiB available) in 1 of 2 slots."
+    )
+    ok = verify_answer_grounding(valid_answer, envs)
+    assert ok.passed is True, ok.mismatches
+
+    # Must NOT equate 3200 MT/s transfer rate with 3200 MHz physical clock frequency!
+    conflated_mhz = valid_answer.replace("3200 MT/s (1600 MHz physical clock", "3200 MHz (1600 MHz physical clock")
+    assert verify_answer_grounding(conflated_mhz, envs).passed is False
+
+    # Must NOT cross-contaminate DDR clock into CPU frequency claims (CPU max is 4700 MHz / 4.7 GHz)
+    bad_cpu_clk = valid_answer + "\n4. CPU runs at 3.2 GHz max."
+    assert verify_answer_grounding(bad_cpu_clk, envs).passed is False
+
+    # Deliberately invented VRAM (12 GB vs 4 GB) or invented memory speed (6400 MT/s vs 3200 MT/s) MUST fail
+    bad_vram = valid_answer.replace("4 GB VRAM", "12 GB VRAM")
+    assert verify_answer_grounding(bad_vram, envs).passed is False
+    bad_speed = valid_answer.replace("3200 MT/s", "6400 MT/s")
+    assert verify_answer_grounding(bad_speed, envs).passed is False
 
 
 def test_duplicate_tool_call_in_same_turn_forces_synthesis() -> None:

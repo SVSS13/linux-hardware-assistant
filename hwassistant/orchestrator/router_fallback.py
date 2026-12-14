@@ -238,32 +238,93 @@ def build_out_of_scope_reply() -> str:
     )
 
 
+CLAUSE_SPLIT_RE = re.compile(
+    r"(?:\?+|;|\n+|\b\d+\s*[.)]\s+|\band\b)",
+    re.IGNORECASE,
+)
+
+# Compound phrases that target one specific tool rather than two separate domains.
+COMPOUND_PHRASE_OVERRIDES: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\b(cpu|gpu|nvme|ssd|board)\s+(temp|temps|temperature|temperatures|fan|fans|rpm|thermal)\b", re.IGNORECASE), "get_sensors"),
+    (re.compile(r"\b(gpu|graphics|video)\s+(memory|ram|vram)\b", re.IGNORECASE), "get_gpu"),
+    (re.compile(r"\b(ram|memory)\s+(speed|clock|mhz|mt/s)\b", re.IGNORECASE), "get_memory"),
+)
+
+
+def infer_tools_for_single_clause(clause: str) -> list[tuple[str, dict[str, str]]]:
+    """Infer tools for one atomic question clause, respecting compound hardware phrases."""
+    working = clause.lower().strip()
+    if not working:
+        return []
+
+    matched: list[tuple[str, dict[str, str]]] = []
+    seen: set[str] = set()
+
+    for pattern, tool_name in COMPOUND_PHRASE_OVERRIDES:
+        if pattern.search(working):
+            if tool_name not in seen:
+                matched.append((tool_name, {}))
+                seen.add(tool_name)
+            working = pattern.sub(" ", working)
+
+    for tool_name, keywords in TOOL_KEYWORD_RULES:
+        for kw in keywords:
+            if re.search(rf"\b{re.escape(kw)}\b", working):
+                if tool_name not in seen:
+                    args: dict[str, str] = {}
+                    if tool_name == "get_pci_usb_devices":
+                        if "usb" in working and "pci" not in working:
+                            args = {"bus": "usb"}
+                        elif "pci" in working and "usb" not in working:
+                            args = {"bus": "pci"}
+                    matched.append((tool_name, args))
+                    seen.add(tool_name)
+                break
+
+    return matched
+
+
+def decompose_multipart_tools(question: str) -> list[tuple[str, dict[str, str]]]:
+    """Decompose a multi-part question into all explicitly requested distinct tools.
+
+    Returns an ordered list of (tool_name, args) ONLY when the question spans
+    multiple distinct clauses (e.g. numbered items, multiple `?`, or `and`-joined
+    sub-questions) that map to 2+ distinct tools.
+    """
+    clauses = [c.strip() for c in CLAUSE_SPLIT_RE.split(question) if c and c.strip()]
+    if len(clauses) < 2:
+        return []
+
+    combined: list[tuple[str, dict[str, str]]] = []
+    seen: set[str] = set()
+    clause_tool_hits = 0
+    for clause in clauses:
+        clause_tools = infer_tools_for_single_clause(clause)
+        if clause_tools:
+            clause_tool_hits += 1
+            for tool_name, args in clause_tools:
+                if tool_name not in seen:
+                    combined.append((tool_name, args))
+                    seen.add(tool_name)
+
+    return combined if (clause_tool_hits >= 2 and len(combined) >= 2) else []
+
+
 def infer_tools_from_keywords(
     question: str,
     *,
     last_tools_used: list[str] | None = None,
 ) -> list[tuple[str, dict[str, str]]]:
     """Fallback keyword-to-tool router used ONLY when the LLM fails to call a tool."""
-    lower = question.lower()
-    matched: list[tuple[str, dict[str, str]]] = []
-    seen: set[str] = set()
+    multipart = decompose_multipart_tools(question)
+    if multipart:
+        return multipart
 
-    for tool_name, keywords in TOOL_KEYWORD_RULES:
-        for kw in keywords:
-            if re.search(rf"\b{re.escape(kw)}\b", lower):
-                if tool_name not in seen:
-                    args: dict[str, str] = {}
-                    if tool_name == "get_pci_usb_devices":
-                        if "usb" in lower and "pci" not in lower:
-                            args = {"bus": "usb"}
-                        elif "pci" in lower and "usb" not in lower:
-                            args = {"bus": "pci"}
-                    matched.append((tool_name, args))
-                    seen.add(tool_name)
-                break
+    matched = infer_tools_for_single_clause(question)
 
     # Follow-up carry-over ("and how much of it is free?") when no new hardware topic is named.
-    if not matched and last_tools_used and FOLLOWUP_REFERENTIAL_RE.search(lower):
+    if not matched and last_tools_used and FOLLOWUP_REFERENTIAL_RE.search(question.lower()):
+        seen: set[str] = set()
         for prev in last_tools_used:
             if prev not in seen:
                 matched.append((prev, {}))

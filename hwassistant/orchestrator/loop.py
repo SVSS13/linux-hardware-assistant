@@ -21,6 +21,7 @@ from hwassistant.orchestrator.guards import (
 from hwassistant.orchestrator.router_fallback import (
     build_out_of_scope_reply,
     build_read_only_refusal,
+    decompose_multipart_tools,
     infer_tools_from_keywords,
     is_clearly_out_of_scope,
     is_write_request,
@@ -68,6 +69,7 @@ class TurnFlags(BaseModel):
     skipped_tool_retry_used: bool = False
     fallback_router_used: bool = False
     answered_from_raw_facts: bool = False
+    truncated_thinking: bool = False
     regen_timeout: bool = False
     read_only_refusal: bool = False
     out_of_scope: bool = False
@@ -209,6 +211,8 @@ class Orchestrator:
         )
         if reply.thinking or (reply.raw_content and reply.raw_content != reply.content):
             flags.thinking_stripped = True
+        if reply.truncated_thinking:
+            flags.truncated_thinking = True
         return reply, bounded_msgs
 
     def ask(
@@ -350,37 +354,66 @@ class Orchestrator:
             # Model produced text without calling any tool.
             candidate = strip_thinking_text(reply.content)
 
-            # Skipped-tool guard: if this is a hardware question and NO tool ran yet, retry once.
-            if (
+            # Check for complete skipped-tool OR partial multi-part tool omission
+            # (e.g. "1. OS? 2. GPUs? 3. RAM?" where model called only get_system_overview).
+            called_tool_names = {e.tool for e in turn_envelopes}
+            missing_multipart: list[tuple[str, dict[str, str]]] = []
+            if turn_envelopes:
+                expected_multipart = decompose_multipart_tools(question)
+                missing_multipart = [
+                    (t, a) for (t, a) in expected_multipart if t not in called_tool_names
+                ]
+
+            needs_tool_guard = (
                 not turn_envelopes
                 and looks_like_hardware_question(
                     question, last_tools_used=self.cache.last_tools_used
                 )
-            ):
+            ) or bool(missing_multipart)
+
+            if needs_tool_guard:
                 if not skipped_retried:
                     skipped_retried = True
                     flags.skipped_tool_retry_used = True
-                    if on_status is not None:
-                        on_status("Model skipped tools; retrying with tool reminder...")
+                    if missing_multipart:
+                        missing_names = ", ".join(t for t, _ in missing_multipart)
+                        if on_status is not None:
+                            on_status(f"Missing tools for multi-part question ({missing_names}); retrying...")
+                        retry_prompt = (
+                            f"Your question has multiple parts and you have not called: {missing_names}. "
+                            "Call those tool(s) now so every part of the question is answered from tool output."
+                        )
+                    else:
+                        if on_status is not None:
+                            on_status("Model skipped tools; retrying with tool reminder...")
+                        retry_prompt = CORRECTIVE_SKIPPED_TOOL_MSG
                     messages.append({"role": "assistant", "content": candidate})
-                    messages.append({"role": "user", "content": CORRECTIVE_SKIPPED_TOOL_MSG})
+                    messages.append({"role": "user", "content": retry_prompt})
+                    force_no_tools = False
                     continue
 
-                # Retry still skipped tools -> invoke keyword-to-tool safety net!
-                inferred = infer_tools_from_keywords(
-                    question, last_tools_used=self.cache.last_tools_used
+                # Retry still omitted required tool(s) -> invoke keyword-to-tool safety net!
+                inferred = (
+                    missing_multipart
+                    if missing_multipart
+                    else infer_tools_from_keywords(
+                        question, last_tools_used=self.cache.last_tools_used
+                    )
                 )
                 if inferred:
                     flags.fallback_router_used = True
                     if on_status is not None:
-                        on_status("Using keyword safety-net router to gather hardware facts...")
+                        on_status("Using keyword safety-net router to gather remaining hardware facts...")
                     for tool_name, t_args in inferred:
+                        if tool_name in called_tool_names:
+                            continue
                         env, trace, err = self._execute_tool(
                             tool_name, t_args, on_status=on_status
                         )
                         if err is None and env is not None and trace is not None:
                             tool_trace.append(trace)
                             turn_envelopes.append(env)
+                            called_tool_names.add(env.tool)
                             messages.append(
                                 {
                                     "role": "tool",
@@ -388,7 +421,7 @@ class Orchestrator:
                                     "content": wrap_compact_tool_output(env),
                                 }
                             )
-                    # Ask LLM once more with the gathered tool facts.
+                    # Ask LLM once more with all gathered tool facts.
                     final_reply, last_sent_messages = self._call_llm(
                         messages,
                         tools=None,
@@ -437,14 +470,19 @@ class Orchestrator:
         if not verification.passed or not final_answer or has_thinking_leak(final_answer):
             if verify_envelopes and self.cfg.verifier.max_regenerations > 0:
                 raw_facts = render_raw_facts_fallback(verify_envelopes)
+                mismatch_reason = (
+                    ["empty_draft_truncated_thinking"]
+                    if (not final_answer and flags.truncated_thinking)
+                    else verification.mismatches
+                )
                 regen_msgs = [
                     {"role": "system", "content": self.system_prompt},
                     {
                         "role": "user",
                         "content": (
                             f"Question: {question}\n"
-                            f"Your previous draft had grounding mismatches: {verification.mismatches}.\n"
-                            f"Rewrite a concise, accurate answer using ONLY these exact verified facts:\n{raw_facts}"
+                            f"Your previous draft had grounding mismatches: {mismatch_reason}.\n"
+                            f"Write a short, direct answer (no preamble) covering all requested parts using ONLY these verified facts:\n{raw_facts}\n/no_think"
                         ),
                     },
                 ]

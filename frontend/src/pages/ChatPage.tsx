@@ -115,6 +115,9 @@ export function ChatPage({ scenario }: { scenario: string }) {
                   ) : (
                     <Badge tone="red">Unverified</Badge>
                   )}
+                  {turn.flags.truncated_thinking && (
+                    <Badge tone="amber">Truncated thinking</Badge>
+                  )}
                   {turn.flags.regen_timeout && <Badge tone="red">Regen timeout</Badge>}
                   {turn.flags.fallback_router_used && (
                     <Badge tone="amber">Keyword safety net</Badge>
@@ -126,7 +129,9 @@ export function ChatPage({ scenario }: { scenario: string }) {
 
                 {turn.flags.answered_from_raw_facts && (
                   <div className="rounded border border-amber-700/60 bg-amber-950/40 px-3 py-2 text-xs text-amber-200">
-                    The model draft did not pass numeric/grounding verification, so this answer was generated deterministically from structured tool facts.
+                    {turn.flags.truncated_thinking
+                      ? "The model exhausted its token budget while reasoning (truncated thinking), so this answer was generated deterministically from structured tool facts."
+                      : "The model draft did not pass numeric/grounding verification, so this answer was generated deterministically from structured tool facts."}
                   </div>
                 )}
 

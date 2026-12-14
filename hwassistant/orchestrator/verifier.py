@@ -103,6 +103,7 @@ def _collect_grounded_numbers(envelopes: list[ToolEnvelope]) -> dict[str, set[fl
         "size_mb": set(),
         "freq_mhz": set(),
         "mts": set(),
+        "ddr_clock_mhz": set(),
         "net_mbps": set(),
         "wh": set(),
         "w": set(),
@@ -147,6 +148,10 @@ def _collect_grounded_numbers(envelopes: list[ToolEnvelope]) -> dict[str, set[fl
                         grounded["freq_mhz"].add(fv)
                     elif lk.endswith("_mts"):
                         grounded["mts"].add(fv)
+                        # True physical DDR I/O clock frequency is half the MT/s transfer rate
+                        # (kept separate from CPU freq_mhz; never equates MT/s directly with MHz).
+                        if fv > 0:
+                            grounded["ddr_clock_mhz"].add(fv / 2.0)
                     elif lk.endswith("_mbps"):
                         grounded["net_mbps"].add(fv)
                     elif lk.endswith("_wh"):
@@ -222,6 +227,13 @@ def verify_answer_grounding(
     if has_thinking_leak(answer):
         mismatches.append("thinking_tag_leak: raw <think>/<\\/think> tag found in answer")
 
+    if not answer.strip():
+        return VerificationResult(
+            passed=False,
+            claims_checked=claims_checked,
+            mismatches=mismatches + ["empty_answer: model produced no user-facing text"],
+        )
+
     if not envelopes:
         return VerificationResult(
             passed=len(mismatches) == 0,
@@ -258,8 +270,17 @@ def verify_answer_grounding(
         }.get(fam, abs_tol)
 
         candidates = grounded.get(fam, set())
-        # Also allow GB/GiB values mentioned alongside RAM/storage to check size_mb cleanly.
-        if not _matches_any(norm_val, candidates, rel_tol=rel_tol, abs_tol=fam_abs_tol):
+        matched = _matches_any(norm_val, candidates, rel_tol=rel_tol, abs_tol=fam_abs_tol)
+        # Allow true DDR physical clock (MT/s / 2 in MHz) strictly within an explicit memory context.
+        if not matched and fam == "freq_mhz" and unit.lower() == "mhz" and grounded["ddr_clock_mhz"]:
+            window = answer[max(0, match.start() - 48) : min(len(answer), match.end() + 48)].lower()
+            in_memory_ctx = any(k in window for k in ("ddr", "dimm", "sodimm", "ram", "memory"))
+            in_cpu_ctx = any(k in window for k in ("cpu", "processor", "core", "boost", "turbo"))
+            if in_memory_ctx and not in_cpu_ctx:
+                matched = _matches_any(
+                    norm_val, grounded["ddr_clock_mhz"], rel_tol=rel_tol, abs_tol=fam_abs_tol
+                )
+        if not matched:
             mismatches.append(f"ungrounded_unit_claim: {raw_num} {unit}")
 
     # 2. Check hardware count claims (cores, threads, slots, GPUs, disks, etc.).
