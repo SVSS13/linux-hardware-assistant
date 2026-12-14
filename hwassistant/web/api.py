@@ -5,9 +5,11 @@ from __future__ import annotations
 import getpass
 import json
 import socket
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
+import yaml
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field
 
@@ -384,6 +386,53 @@ def create_app(
             }
         data = json.loads(path.read_text(encoding="utf-8"))
         return {"available": True, **data}
+
+    @api.get("/eval/archive")
+    def get_eval_archive() -> dict[str, Any]:
+        """Read-only access to eval_cases.yaml catalog counts and archived mixed-config Run 1."""
+        cases_path = resolved_data_dir / "eval_cases.yaml"
+        suite_catalog: dict[str, Any] = {"available": False}
+        if cases_path.is_file():
+            try:
+                raw_yaml = yaml.safe_load(cases_path.read_text(encoding="utf-8"))
+                cases = raw_yaml.get("cases") if isinstance(raw_yaml, dict) else []
+                if isinstance(cases, list):
+                    suite_catalog = {
+                        "available": True,
+                        "total_cases": len(cases),
+                        "quick_cases": sum(1 for c in cases if c.get("quick")),
+                        "by_category": dict(Counter(str(c.get("category", "unknown")) for c in cases)),
+                        "by_scenario": dict(Counter(str(c.get("scenario", "unknown")) for c in cases)),
+                    }
+            except Exception:
+                suite_catalog = {"available": False}
+
+        mixed_path = resolved_data_dir / "eval_run1_mixed_config.json"
+        mixed_run: dict[str, Any] = {"available": False}
+        if mixed_path.is_file():
+            try:
+                raw_mixed = json.loads(mixed_path.read_text(encoding="utf-8"))
+                mixed_run = {
+                    "available": True,
+                    "comparable_to_latest": False,
+                    "comparison_warning": (
+                        "Archived mixed-configuration run: Cases 1–9 ran without num_predict/repeat_penalty "
+                        "and Cases 10–17 ran with num_predict=1024 and repeat_penalty=1.1 (before the "
+                        "untagged truncated-thinking guard). Do NOT compare directly against the uniform run."
+                    ),
+                    "caveat": (
+                        "in-sample, fixture-derived expectations, generation settings changed mid-run, "
+                        "not human-reviewed"
+                    ),
+                    **{k: v for k, v in raw_mixed.items() if k != "caveat"},
+                }
+            except Exception:
+                mixed_run = {"available": False}
+
+        return {
+            "suite_catalog": suite_catalog,
+            "mixed_config_run": mixed_run,
+        }
 
     return api
 

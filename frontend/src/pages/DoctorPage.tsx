@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { Badge } from "../components/Badge";
+import { SectionCard } from "../components/SectionCard";
 import { EmptyBox, ErrorBox, LoadingBox } from "../components/StateBox";
 
 export function DoctorPage({ scenario }: { scenario: string }) {
@@ -9,7 +10,7 @@ export function DoctorPage({ scenario }: { scenario: string }) {
     queryFn: () => api.getDoctor(scenario),
   });
 
-  if (isLoading) return <LoadingBox label="Running diagnostics..." />;
+  if (isLoading) return <LoadingBox label="Running host & environment diagnostics..." />;
   if (isError) return <ErrorBox message={error.message} onRetry={() => refetch()} />;
   if (!data) return <EmptyBox title="No diagnostics" detail="Doctor returned no data." />;
 
@@ -17,24 +18,26 @@ export function DoctorPage({ scenario }: { scenario: string }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold text-slate-100">System Doctor</h2>
+          <h2 className="text-lg font-semibold tracking-tight text-slate-100">System Doctor</h2>
           <p className="text-xs text-slate-400">
-            Active target: <span className="font-mono text-sky-300">{data.mode}</span>
+            Target: <span className="font-mono text-cyan-300">{data.mode}</span> · Verifies Linux binaries, root-only data readiness, loopback guard, and Ollama health.
           </p>
         </div>
         <button
           type="button"
           onClick={() => refetch()}
-          className="rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
+          className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800"
         >
           Re-check
         </button>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
-          <div className="text-xs text-slate-400">Root-only Data (dmidecode)</div>
-          <div className="mt-1 flex items-center gap-2">
+        <div className="surface-panel rounded-xl p-3.5">
+          <div className="text-[11px] uppercase tracking-wider text-slate-400">
+            Root-Only Data (dmidecode)
+          </div>
+          <div className="mt-2">
             <Badge
               tone={
                 data.root_data.status === "ok" || data.root_data.status === "snapshot"
@@ -45,22 +48,24 @@ export function DoctorPage({ scenario }: { scenario: string }) {
               {data.root_data.status}
             </Badge>
           </div>
-          <div className="mt-1 font-mono text-[11px] text-slate-400">{data.root_data.command}</div>
+          <div className="mt-1.5 font-mono text-[11px] text-slate-400">
+            {data.root_data.command}
+          </div>
         </div>
 
-        <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
-          <div className="text-xs text-slate-400">Loopback Guard</div>
-          <div className="mt-1">
+        <div className="surface-panel rounded-xl p-3.5">
+          <div className="text-[11px] uppercase tracking-wider text-slate-400">Loopback Guard</div>
+          <div className="mt-2">
             <Badge tone={data.loopback.is_loopback ? "green" : "red"}>
               {data.loopback.guard_status}
             </Badge>
           </div>
-          <div className="mt-1 font-mono text-[11px] text-slate-400">{data.loopback.host}</div>
+          <div className="mt-1.5 font-mono text-[11px] text-slate-400">{data.loopback.host}</div>
         </div>
 
-        <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
-          <div className="text-xs text-slate-400">Local Ollama</div>
-          <div className="mt-1 flex items-center gap-2">
+        <div className="surface-panel rounded-xl p-3.5">
+          <div className="text-[11px] uppercase tracking-wider text-slate-400">Local Ollama</div>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
             {!data.ollama.checked ? (
               <Badge tone="slate">skipped (fixture)</Badge>
             ) : data.ollama.reachable ? (
@@ -71,14 +76,16 @@ export function DoctorPage({ scenario }: { scenario: string }) {
             <span className="font-mono text-xs text-slate-300">{data.ollama.configured_model}</span>
           </div>
           {data.ollama.error && (
-            <div className="mt-1 text-[11px] text-rose-300">{data.ollama.error}</div>
+            <div className="mt-1.5 text-[11px] text-rose-300">{data.ollama.error}</div>
           )}
         </div>
       </div>
 
-      <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-4">
-        <h3 className="text-sm font-semibold text-slate-100">Linux Inspection Binaries</h3>
-        <div className="mt-3 overflow-x-auto">
+      <SectionCard
+        title="Linux Inspection Binaries"
+        subtitle="Missing binaries automatically trigger /proc and /sys fallback chains where supported."
+      >
+        <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-800 text-slate-400">
               <tr>
@@ -91,7 +98,7 @@ export function DoctorPage({ scenario }: { scenario: string }) {
             <tbody className="divide-y divide-slate-800/70">
               {data.tools.map((t) => (
                 <tr key={t.binary}>
-                  <td className="py-2 pr-3 font-mono text-sky-300">{t.binary}</td>
+                  <td className="py-2 pr-3 font-mono text-cyan-300">{t.binary}</td>
                   <td className="py-2 pr-3">
                     <Badge tone={t.available ? "green" : "amber"}>
                       {t.available ? "installed" : "missing"}
@@ -106,20 +113,19 @@ export function DoctorPage({ scenario }: { scenario: string }) {
             </tbody>
           </table>
         </div>
-      </div>
+      </SectionCard>
 
-      <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-4">
-        <h3 className="text-sm font-semibold text-slate-100">Next Steps</h3>
+      <SectionCard title="Recommended Next Steps">
         {data.next_steps.length === 0 ? (
-          <p className="mt-2 text-xs text-emerald-300">All checks look good.</p>
+          <p className="text-xs text-emerald-300">All environment checks passed cleanly.</p>
         ) : (
-          <ul className="mt-2 space-y-1.5 text-xs text-amber-200">
+          <ul className="space-y-1.5 text-xs text-amber-200">
             {data.next_steps.map((step, i) => (
               <li key={i}>• {step}</li>
             ))}
           </ul>
         )}
-      </div>
+      </SectionCard>
     </div>
   );
 }

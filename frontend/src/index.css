@@ -1,1 +1,79 @@
 @import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: #090d14;
+    color: #e2e8f0;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  *:focus-visible {
+    outline: 2px solid #22d3ee;
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.surface-panel {
+  background-color: #0f1520;
+  border: 1px solid rgba(51, 65, 85, 0.72);
+}
+
+.surface-subpanel {
+  background-color: #0b1019;
+  border: 1px solid rgba(30, 41, 59, 0.9);
+}
+
+.iso-board-stage {
+  perspective: 1100px;
+}
+
+.iso-board-card {
+  transform: rotateX(4deg) rotateY(-2deg);
+  transition: transform 240ms ease, border-color 200ms ease;
+}
+
+.iso-board-card:hover {
+  transform: rotateX(0deg) rotateY(0deg);
+}
+
+@keyframes subtlePulse {
+  0%, 100% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.status-dot-live {
+  animation: subtlePulse 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iso-board-card,
+  .iso-board-card:hover {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .status-dot-live {
+    animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

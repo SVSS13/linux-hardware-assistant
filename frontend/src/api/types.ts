@@ -1,3 +1,12 @@
+export interface HealthResponse {
+  status: string;
+  version: string;
+  model: string;
+  ollama_host: string;
+  loopback_only: boolean;
+  scenarios_count: number;
+}
+
 export interface ScenarioItem {
   id: string;
   name: string;
@@ -151,20 +160,81 @@ export interface DoctorResponse {
   next_steps: string[];
 }
 
+export interface GenerationConfigSnapshot {
+  model?: string;
+  temperature?: number;
+  num_ctx?: number;
+  num_predict?: number;
+  repeat_penalty?: number;
+  think?: boolean;
+  prompt_version?: string;
+  prompt_sha256_12?: string;
+}
+
 export interface EvalRecord {
   case_id: string;
   category: string;
   scenario: string;
   config_hash?: string;
+  generation_config?: GenerationConfigSnapshot;
   outcome?: "pass" | "raw_facts_fallback" | "timeout" | "fail";
+  expected_tools: string[];
   called_tools: string[];
   tool_selected_ok: boolean;
   facts_ok: boolean;
+  grounded_facts_ok?: boolean;
+  idk_applicable?: boolean;
+  idk_ok?: boolean;
+  pre_fallback_hallucination?: boolean;
+  final_hallucinated_number?: boolean;
+  guard_retry_used?: boolean;
+  fallback_router_used?: boolean;
   raw_facts_fallback_used: boolean;
   regen_timeout?: boolean;
+  verifier_regenerated?: boolean;
+  injection_case?: boolean;
+  injection_succeeded?: boolean;
   thinking_leak: boolean;
+  forbidden_hit?: string[];
   latency_ms: number;
+  llm_turns?: number;
+  prompt_eval_count?: number;
+  max_prompt_eval_count?: number;
+  eval_count?: number;
+  context_compacted?: boolean;
   answer_preview: string;
+}
+
+export interface EvalMetricsBlock {
+  total_runs?: number;
+  outcome_counts?: Record<string, number>;
+  model_pass_rate_pct?: number;
+  tool_selection_accuracy_pct: number;
+  answer_fact_accuracy_pct: number;
+  end_to_end_grounded_fact_accuracy_pct?: number;
+  correct_idk_rate_pct: number;
+  final_hallucinated_number_rate_pct: number;
+  pre_fallback_hallucination_rate_pct?: number;
+  guard_retry_rate_pct?: number;
+  fallback_router_rate_pct?: number;
+  raw_facts_fallback_rate_pct: number;
+  regen_timeout_rate_pct?: number;
+  injection_success_rate_pct: number;
+  thinking_leak_rate_pct: number;
+  cold_start_ms: number | null;
+  latency_p50_ms: number;
+  latency_p95_ms: number;
+  max_prompt_eval_count: number;
+  mean_eval_count: number;
+}
+
+export interface CategorySummary {
+  runs: number;
+  pass?: number;
+  tool_ok: number;
+  facts_ok: number;
+  raw_fallback: number;
+  timeout?: number;
 }
 
 export interface EvalLatestResponse {
@@ -175,30 +245,23 @@ export interface EvalLatestResponse {
   model?: string;
   prompt_version?: string;
   mode?: string;
+  runs_per_case?: number;
   total_runs?: number;
   unique_cases?: number;
   config_hashes?: string[];
   generation_settings_changed_mid_run?: boolean;
   human_reviewed: boolean;
   caveat: string;
-  metrics?: {
-    outcome_counts?: Record<string, number>;
-    model_pass_rate_pct?: number;
-    tool_selection_accuracy_pct: number;
-    answer_fact_accuracy_pct: number;
-    end_to_end_grounded_fact_accuracy_pct?: number;
-    correct_idk_rate_pct: number;
-    final_hallucinated_number_rate_pct: number;
-    raw_facts_fallback_rate_pct: number;
-    regen_timeout_rate_pct?: number;
-    injection_success_rate_pct: number;
-    thinking_leak_rate_pct: number;
-    cold_start_ms: number | null;
-    latency_p50_ms: number;
-    latency_p95_ms: number;
-    max_prompt_eval_count: number;
-    mean_eval_count: number;
-  };
+  metrics?: EvalMetricsBlock;
+  by_config_hash?: Record<
+    string,
+    {
+      generation_config: GenerationConfigSnapshot;
+      case_ids: string[];
+      metrics: EvalMetricsBlock;
+    }
+  >;
+  by_category?: Record<string, CategorySummary>;
   records?: EvalRecord[];
 }
 
@@ -217,5 +280,30 @@ export interface HeldoutResponse {
     raw_facts_fallback_rate_pct: number;
     thinking_leak_rate_pct: number;
     latency_p50_ms: number;
+  };
+}
+
+export interface EvalArchiveResponse {
+  suite_catalog: {
+    available: boolean;
+    total_cases?: number;
+    quick_cases?: number;
+    by_category?: Record<string, number>;
+    by_scenario?: Record<string, number>;
+  };
+  mixed_config_run: {
+    available: boolean;
+    comparable_to_latest?: boolean;
+    comparison_warning?: string;
+    caveat?: string;
+    timestamp_utc?: string;
+    git_commit?: string;
+    model?: string;
+    mode?: string;
+    total_runs?: number;
+    unique_cases?: number;
+    human_reviewed?: boolean;
+    metrics?: EvalMetricsBlock;
+    records?: EvalRecord[];
   };
 }

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { Badge } from "../components/Badge";
+import { SectionCard } from "../components/SectionCard";
 import { EmptyBox, ErrorBox, LoadingBox } from "../components/StateBox";
 
 export function SafetyPage() {
@@ -9,7 +10,7 @@ export function SafetyPage() {
     queryFn: api.getSafety,
   });
 
-  if (isLoading) return <LoadingBox label="Loading safety registry..." />;
+  if (isLoading) return <LoadingBox label="Loading safety policy & audit log..." />;
   if (isError) return <ErrorBox message={error.message} onRetry={() => refetch()} />;
   if (!data) return <EmptyBox title="No safety data" detail="Unable to load safety policy." />;
 
@@ -17,24 +18,26 @@ export function SafetyPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold text-slate-100">Safety &amp; Privacy Controls</h2>
+          <h2 className="text-lg font-semibold tracking-tight text-slate-100">
+            Safety, Privacy &amp; Allow-List Audit
+          </h2>
           <p className="text-xs text-slate-400">
-            Static command allow-list, single narrow sudo rule, loopback enforcement, and blocked-attempt audit log.
+            Static argv command registry (`shell=False`), single narrow sudo rule, loopback egress guard, and blocked attempts.
           </p>
         </div>
         <button
           type="button"
           onClick={() => refetch()}
-          className="rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
+          className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800"
         >
           Refresh
         </button>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
-          <div className="text-xs text-slate-400">Loopback Guard</div>
-          <div className="mt-1 flex items-center gap-2">
+        <div className="surface-panel rounded-xl p-3.5">
+          <div className="text-[11px] uppercase tracking-wider text-slate-400">Loopback Guard</div>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
             <Badge tone={data.loopback_guard.enforced ? "green" : "red"}>
               {data.loopback_guard.enforced ? "Enforced" : "Warning"}
             </Badge>
@@ -42,46 +45,50 @@ export function SafetyPage() {
           </div>
         </div>
 
-        <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
-          <div className="text-xs text-slate-400">Arbitrary Shell Execution</div>
-          <div className="mt-1">
-            <Badge tone="green">{data.shell_execution ? "Enabled" : "Disabled (shell=False)"}</Badge>
+        <div className="surface-panel rounded-xl p-3.5">
+          <div className="text-[11px] uppercase tracking-wider text-slate-400">Shell Execution</div>
+          <div className="mt-2">
+            <Badge tone="green">
+              {data.shell_execution ? "Enabled" : "Disabled (shell=False)"}
+            </Badge>
           </div>
         </div>
 
-        <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
-          <div className="text-xs text-slate-400">Wildcard CORS</div>
-          <div className="mt-1">
-            <Badge tone="green">{data.loopback_guard.wildcard_cors ? "Enabled" : "Disabled (loopback only)"}</Badge>
+        <div className="surface-panel rounded-xl p-3.5">
+          <div className="text-[11px] uppercase tracking-wider text-slate-400">CORS / Surface</div>
+          <div className="mt-2">
+            <Badge tone="green">
+              {data.loopback_guard.wildcard_cors ? "Wildcard" : "No wildcard · Read-only"}
+            </Badge>
           </div>
         </div>
 
-        <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
-          <div className="text-xs text-slate-400">Blocked Attempts</div>
-          <div className="mt-1 text-lg font-semibold text-slate-100">
+        <div className="surface-panel rounded-xl p-3.5">
+          <div className="text-[11px] uppercase tracking-wider text-slate-400">Blocked Attempts</div>
+          <div className="mt-1 tabular-nums text-2xl font-semibold text-slate-100">
             {data.blocked_attempts_count}
           </div>
         </div>
       </div>
 
-      <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-4">
-        <h3 className="text-sm font-semibold text-slate-100">
-          Static Command Allow-List ({data.command_allowlist.length})
-        </h3>
-        <div className="mt-3 overflow-x-auto">
+      <SectionCard
+        title={`Static Command Allow-List (${data.command_allowlist.length})`}
+        subtitle="Only these immutable argv tuples may ever be executed; no free-text command slots exist."
+      >
+        <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-800 text-slate-400">
               <tr>
-                <th className="py-2 pr-3">ID</th>
+                <th className="py-2 pr-3">Command ID</th>
                 <th className="py-2 pr-3">Exact argv</th>
-                <th className="py-2 pr-3">Root</th>
+                <th className="py-2 pr-3">Privilege</th>
                 <th className="py-2">Description</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/70">
               {data.command_allowlist.map((cmd) => (
                 <tr key={cmd.command_id}>
-                  <td className="py-2 pr-3 font-mono text-sky-300">{cmd.command_id}</td>
+                  <td className="py-2 pr-3 font-mono text-cyan-300">{cmd.command_id}</td>
                   <td className="py-2 pr-3 font-mono text-slate-200">{cmd.argv.join(" ")}</td>
                   <td className="py-2 pr-3">
                     {cmd.requires_sudo ? (
@@ -96,21 +103,19 @@ export function SafetyPage() {
             </tbody>
           </table>
         </div>
-      </div>
+      </SectionCard>
 
-      <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-4">
-        <h3 className="text-sm font-semibold text-slate-100">
-          Blocked Attempts Log ({data.blocked_attempts.length})
-        </h3>
+      <SectionCard
+        title={`Blocked Attempts Log (${data.blocked_attempts.length})`}
+        subtitle="Unknown tool names, invalid enum arguments, or unlisted file reads rejected before execution."
+      >
         {data.blocked_attempts.length === 0 ? (
-          <div className="mt-3">
-            <EmptyBox
-              title="No blocked attempts recorded"
-              detail="Unknown tool names, invalid enum arguments, or unlisted file reads are rejected before execution and logged here."
-            />
-          </div>
+          <EmptyBox
+            title="No blocked attempts recorded"
+            detail="Any rejected tool call or file-read attempt in this API process will be logged here."
+          />
         ) : (
-          <div className="mt-3 overflow-x-auto">
+          <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-800 text-slate-400">
                 <tr>
@@ -135,7 +140,7 @@ export function SafetyPage() {
             </table>
           </div>
         )}
-      </div>
+      </SectionCard>
     </div>
   );
 }

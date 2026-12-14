@@ -190,3 +190,13 @@ def test_api_is_strictly_read_only_except_post_chat_and_serves_real_eval_latest(
     assert body["available"] is True
     assert body["human_reviewed"] is False
     assert "in-sample" in body["caveat"].lower()
+
+    # Verify /eval/archive serves suite catalog + non-comparable mixed-config archive read-only
+    arch = client.get("/eval/archive")
+    assert arch.status_code == 200
+    adata = arch.json()
+    assert adata["suite_catalog"]["available"] is True
+    assert adata["suite_catalog"]["total_cases"] >= 50
+    assert adata["mixed_config_run"]["available"] is True
+    assert adata["mixed_config_run"]["comparable_to_latest"] is False
+    assert "changed mid-run" in adata["mixed_config_run"]["caveat"]

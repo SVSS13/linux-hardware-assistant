@@ -1,7 +1,9 @@
 import type {
   ChatResponse,
   DoctorResponse,
+  EvalArchiveResponse,
   EvalLatestResponse,
+  HealthResponse,
   HeldoutResponse,
   SafetyResponse,
   ScenarioItem,
@@ -39,6 +41,8 @@ function scenarioQuery(scenario: string): string {
 }
 
 export const api = {
+  getHealth: () => fetchJson<HealthResponse>("/health"),
+
   getScenarios: () =>
     fetchJson<{ scenarios: ScenarioItem[] }>("/scenarios").then((r) => r.scenarios),
 
@@ -63,6 +67,8 @@ export const api = {
   getEvalLatest: () => fetchJson<EvalLatestResponse>("/eval/latest"),
 
   getEvalHeldout: () => fetchJson<HeldoutResponse>("/eval/heldout"),
+
+  getEvalArchive: () => fetchJson<EvalArchiveResponse>("/eval/archive"),
 
   postChat: (payload: {
     question: string;
