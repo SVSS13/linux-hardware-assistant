@@ -1,0 +1,25 @@
+# Narrow, read-only sudoers rule for linux-hardware-assistant.
+# Grants passwordless execution ONLY for the exact command:
+#   /usr/sbin/dmidecode -t memory
+#
+# All other dmidecode flags (such as `-t system`, `-t baseboard`, or `-s`)
+# remain denied.
+#
+# Installation (run by the human user — never run by the app):
+#   1. Confirm your dmidecode binary path:
+#        command -v dmidecode
+#      (Adjust /usr/sbin/dmidecode below if your distro uses /usr/bin/dmidecode.)
+#   2. Open a validated sudoers drop-in:
+#        sudo visudo -f /etc/sudoers.d/hwassistant
+#   3. Paste the single line below, replacing <your-username> with your Linux user:
+#
+# <your-username> ALL=(root) NOPASSWD: /usr/sbin/dmidecode -t memory
+#
+#   4. Verify ONLY the allowed invocation works non-interactively:
+#        sudo -n /usr/sbin/dmidecode -t memory >/dev/null && echo "ALLOWED"
+#        sudo -n /usr/sbin/dmidecode -t system >/dev/null 2>&1 || echo "DENIED (expected)"
+#
+# No-sudo alternative (snapshot file):
+#   mkdir -p snapshots
+#   sudo /usr/sbin/dmidecode -t memory > snapshots/dmidecode_memory.txt
+#   .venv/bin/python -m hwassistant.cli chat --dmidecode-file snapshots/dmidecode_memory.txt

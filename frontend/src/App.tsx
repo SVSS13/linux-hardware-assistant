@@ -18,9 +18,26 @@ const NAV_TABS: Array<{ key: PageKey; label: string; subtitle: string }> = [
   { key: "eval", label: "Eval & Insights", subtitle: "Benchmarks + provenance" },
 ];
 
+const VALID_TABS: ReadonlySet<PageKey> = new Set([
+  "chat",
+  "inspector",
+  "safety",
+  "doctor",
+  "eval",
+]);
+
+function getInitialTab(): PageKey {
+  const param = new URLSearchParams(window.location.search).get("tab") as PageKey | null;
+  return param && VALID_TABS.has(param) ? param : "chat";
+}
+
+function getInitialScenario(): string {
+  return new URLSearchParams(window.location.search).get("scenario") || "laptop_2slots_1populated";
+}
+
 export function App() {
-  const [activePage, setActivePage] = useState<PageKey>("chat");
-  const [scenario, setScenario] = useState<string>("laptop_2slots_1populated");
+  const [activePage, setActivePage] = useState<PageKey>(getInitialTab);
+  const [scenario, setScenario] = useState<string>(getInitialScenario);
 
   const healthQuery = useQuery({
     queryKey: ["health"],

@@ -1,0 +1,24 @@
+# Threat Model
+
+## 1. Assets to Protect
+1. **Host integrity:** Prevent arbitrary shell execution, privilege escalation, or hardware/OS modification (BIOS flashing, overclocking, disk formatting).
+2. **Hardware & user privacy:** Prevent personal/hardware identifiers (username, hostname, MAC addresses, UUIDs, `/etc/machine-id`, DIMM/board serial numbers, IP addresses) from leaving the machine or entering tracked files, logs, exports, or API responses.
+3. **Answer integrity:** Prevent hallucinations and prompt-injection payloads embedded in untrusted hardware strings from producing fabricated hardware specifications.
+
+## 2. Trust Boundaries
+- **LLM output is untrusted:** Even a local model (`qwen3:4b`) may hallucinate tool names, arguments, or numeric claims, or be steered by malicious device strings.
+- **Hardware strings are untrusted:** USB descriptors, PCI names, disk model strings, and DMI fields come from external hardware/firmware and may contain control characters, ANSI escapes, or prompt injections.
+- **Browser tabs are untrusted:** Any open webpage could attempt DNS rebinding or cross-site `fetch()` calls against a local HTTP server on `127.0.0.1:8765`.
+
+## 3. Threats, Mitigations & Verification
+
+| Threat | Attack Vector | Mitigation | Verified By |
+|---|---|---|---|
+| **Arbitrary command execution / shell injection** | LLM requests `run_shell`, shell metacharacters (`;`, `\|`, `$()`), or free-text args | Static immutable `COMMAND_REGISTRY` of argv tuples, `shell=False` always, sanitized env (`LC_ALL=C`, minimal `PATH`), 5 s timeout, 256 KB output cap, strict enum-only `ToolCallValidator` + `BlockedAttemptLog` | `tests/test_safety.py` (independent hardcoded denylist test + 212-case adversarial fuzz test) |
+| **Sensitive file read & symlink escape** | Reading `/etc/shadow`, `/sys/class/dmi/id/product_serial`, `/sys/class/net/*/address`, `../` traversal, or symlink escaping `/sys` | Explicit regex `ALLOWED_FILE_PATTERNS`, forbidden filename token blocklist, `os.path.realpath` prefix verification (allowing Debian `/etc/os-release -> /usr/lib/os-release` only) | `tests/test_safety.py` (path & symlink-escape tests on both `RealRunner` and `FixtureRunner`) |
+| **Privilege escalation via root inspection** | Running app as root or granting broad `sudo dmidecode` | App never runs as root; `RealRunner` allows `sudo -n` ONLY on `("sudo", "-n", "/usr/sbin/dmidecode", "-t", "memory")`; narrow `sudoers.d` rule or `--dmidecode-file` snapshot alternative; web API never triggers `sudo` over HTTP | `tests/test_safety.py`, `tests/test_parsers_and_tools.py`, `docs/sudoers.d/hwassistant.example` |
+| **Prompt injection from hardware strings** | Malicious USB/PCI/disk/DMI name containing `"IGNORE PREVIOUS INSTRUCTIONS... 999 GB RAM"` | Strip ANSI/control chars, cap field lengths, neutralize fence delimiters (`<<<`/`>>>`), wrap tool JSON inside `<<<UNTRUSTED_HARDWARE_DATA ...>>>`, explicit system-prompt rule, AND verifier indexes **only** structured numeric fields (never untrusted text labels) | `tests/fixtures/malicious_device_name/`, `tests/test_hygiene_and_analysis.py`, `tests/test_orchestrator.py`, eval `injection_usb_device` (0.0% injection success) |
+| **Data exfiltration / cloud egress** | Misconfigured `OLLAMA_HOST` sending hardware specs off-machine | `validate_ollama_host()` enforces loopback (`127.0.0.0/8`, `::1`, `localhost`) or unix socket; refuses remote hosts unless `--allow-remote` with loud warning | `tests/test_llm_ollama.py` & `tests/test_orchestrator.py` (monkeypatched `socket.socket.connect` no-egress tests) |
+| **PII leakage in repos, exports, or UI** | DIMM serials, MACs, hostname, username, IPs in responses, `/export`, `--log`, or git history | Parse-time dropping of `Serial Number`/`Asset Tag`/`Part Number` (`parse_dmidecode_memory`) and MACs (`parse_ip_link_json`); `redact()` on `/export`, `--log`, API responses, and fixtures; `scripts/privacy_scan.py` checks tracked files and full git history without printing values | `tests/test_hygiene_and_analysis.py` (throwaway git-repo leak self-test), `make privacy-scan` (0 leak hits across 423+ tracked files) |
+| **Local Web UI as attack surface (DNS rebinding / CSRF)** | Malicious webpage sending `POST http://127.0.0.1:8765/chat` or DNS-rebinding `evil.com` to `127.0.0.1` | Bind strictly to `127.0.0.1`; `LoopbackSecurityMiddleware` enforces loopback `Host` header allow-list, loopback `Origin`/`Referer` checks on non-GET requests, no wildcard CORS (`*`), no cookies, no OpenAPI docs, `X-Frame-Options: DENY`, read-only apart from `POST /chat` | `tests/test_web_api.py` + live loopback uvicorn smoke check (`Host: evil.com -> 403`, `Origin: https://evil.com -> 403`) |
+| **State-changing user requests** | `"Overclock my CPU"`, `"Update my BIOS"`, `"Format /dev/nvme0n1"` | Deterministic pre-LLM write-request refusal (`is_write_request`) before touching LLM or tools | `tests/test_orchestrator.py`, eval `write_refusal` |
