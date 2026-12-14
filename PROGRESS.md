@@ -79,3 +79,13 @@
 
 - **Built:** `README.md` (fresh-machine setup, Mermaid architecture diagram, interviewer quick start, CLI & Web UI guide, embedded UI screenshots, root-only data instructions, evaluation summary), `PROJECT_DOCUMENT.md` (comprehensive engineering document: executive summary, tech stack, functional & non-functional requirements, requirements matrix, Mermaid sequence diagram, DSA/algorithms/techniques, LLM & prompt processing pipeline, 10-tool catalog, safety & threat model, permissions, accuracy mechanisms, portability matrix, privacy, UI with all 5 screenshots, measured evaluation with caveats, limitations, and 8 interview talking points), `docs/REQUIREMENTS_MATRIX.md` (all 9 rows marked Done), `docs/THREAT_MODEL.md`, `docs/KNOWN_LIMITATIONS.md`, `docs/DEMO_SCRIPT.md`, `docs/sudoers.d/hwassistant.example`, `docs/WORD_DOC_UPDATES.md`, and 5 clean synthetic-fixture UI screenshots in `docs/screenshots/ui_{chat,inspector,safety,doctor,eval}.png` (plus URL query deep-linking `?tab=...&scenario=...` in `frontend/src/App.tsx`).
 - **Verification:** `make test` -> 148 passed, 3 deselected (`live`); `npm --prefix frontend run build` -> 0 errors; `make privacy-scan` -> 0 leak hits.
+
+## Step 11: Final hygiene and verification
+
+- **Verified:**
+  - `make test` -> 148 passed, 3 deselected (`live`) in 0.95s.
+  - `npm --prefix frontend run build` (`tsc -b && vite build`) -> 0 errors in 816ms (`index.js` 92.27 kB gzip, `HardwareTopologyCard.js` 5.49 kB gzip, `EvalCharts.js` 3.33 kB gzip).
+  - Final fresh-clone verification (`.fresh_clone_verify`, deleted after): `make setup` in 9s, `make test` -> 148 passed, 3 deselected in 1.13s.
+  - `make privacy-scan` -> 439 tracked files scanned, 0 leak hits across tracked files and full git history.
+  - Tracked-file audit: 0 forbidden files (`.env`, `*.gguf`, `snapshots/`, `BUILD_PROMPT.md`, `.venv/`, `node_modules/`), 0 files >1 MB.
+  - All 13 local commits ahead of `origin` (`git push origin main` reserved for the human per hard rules).
